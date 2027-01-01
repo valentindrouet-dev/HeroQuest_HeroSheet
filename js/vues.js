@@ -3,17 +3,19 @@ import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES, EMPLACEMENTS } f
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import { html, icone, bouton, onglets } from "./ui.js";
-import { actives, blason, imageDe, imageHeros, imageRelique, imageTalent } from "./illustrations.js";
+import { actif as packActif, blason, imageDe, imageRelique, imageTalent, portraitOfficiel, sceneHeros } from "./illustrations.js";
 
 const RANGS = ["I", "II", "III"];
 const des = (n) => `${n} dé${n > 1 ? "s" : ""}`;
 export const signe = (n) => (n > 0 ? "+" + n : String(n));
 
 const DESSINS = { berserker: "hache", explorateur: "boussole" };
-export function portrait(h, photo) {
-  const [perso, scene] = [photo(h.classe), imageHeros(h.classe)];
-  const src = perso || scene || (CLASSES[h.classe].image && `assets/${h.classe}.webp`);
-  return html`<span class="portrait${perso ? " photo" : scene ? ` photo scene s-${h.classe}` : ""}">${src ? html`<img src="${src}" alt="" />` : icone(DESSINS[h.classe])}</span>`;
+// Priorité : photo du joueur, portrait officiel importé, scène HQEE, puis dessin de l'app.
+export function portrait(h, photo, vue = "buste") {
+  const [perso, officiel, scene] = [photo(h.classe), portraitOfficiel(h.classe, vue), sceneHeros(h.classe)];
+  const src = perso || officiel || scene || (CLASSES[h.classe].image && `assets/${h.classe}.webp`);
+  const genre = perso ? " photo" : officiel ? " photo officiel" : scene ? ` photo scene s-${h.classe}` : "";
+  return html`<span class="portrait${genre}">${src ? html`<img src="${src}" alt="" />` : icone(DESSINS[h.classe])}</span>`;
 }
 
 const vignette = (src) => (src ? html`<img class="vignette" src="${src}" alt="" />` : "");
@@ -102,13 +104,13 @@ export function table(etat, { photo }) {
 
 export const bande = (etat, actif, photo, sous = (h) => `${h.pv}/${m.pvMax(h)} PV`) =>
   html`<div class="bande">${m.groupe(etat).map((h) =>
-    bouton(html`${portrait(h, photo)}<small>${sous(h)}</small>`, "heros", { id: h.id }, { classe: `c-${h.classe}`, appuye: h.id === actif.id, nom: m.nomDe(h) }))}</div>`;
+    bouton(html`${portrait(h, photo, "visage")}<small>${sous(h)}</small>`, "heros", { id: h.id }, { classe: `c-${h.classe}`, appuye: h.id === actif.id, nom: m.nomDe(h) }))}</div>`;
 
 export function heros(etat, { h, onglet, voie, photo }) {
   const choix = [["fiche", "Fiche"], ["sac", "Sac"], ...(m.ecolesDe(etat, h).length ? [["sorts", "Sorts"]] : []), ["talents", "Talents"]];
   const o = choix.some(([v]) => v === onglet) ? onglet : "fiche";
   return html`${bande(etat, h, photo)}
-    <div class="banniere">${portrait(h, photo)}<div><small>${h.nom ? CLASSES[h.classe].nom + ", niveau " : "Niveau "}${m.niveau(h)}</small><h1>${m.nomDe(h)}</h1>${bouton(html`${icone("plume")}Modifier`, "modifier", { id: h.id }, { classe: "lien" })}</div></div>
+    <div class="banniere">${portrait(h, photo, "scene")}<div><small>${h.nom ? CLASSES[h.classe].nom + ", niveau " : "Niveau "}${m.niveau(h)}</small><h1>${m.nomDe(h)}</h1>${bouton(html`${icone("plume")}Modifier`, "modifier", { id: h.id }, { classe: "lien" })}</div></div>
     ${onglets(choix, o, "onglet")}
     ${{ fiche, sac, sorts, talents }[o](etat, h, voie)}`;
 }
@@ -272,7 +274,10 @@ export function carnet(etat) {
     }${tombes.length ? html`<h2>Tombés au combat</h2><ul class="liste">${tombes.map((h) => rangee(m.nomDe(h), `${CLASSES[h.classe].nom}, niveau ${m.niveau(h)}, ${h.victoires} victoire${h.victoires > 1 ? "s" : ""}`, ""))}</ul>` : ""}
     <h2>Sauvegarde</h2><p>La campagne vit dans ce téléphone. ${retard > 0 ? `${retard} quête${retard > 1 ? "s" : ""} jouée${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
     ${bouton("Exporter une copie", "exporter", {}, { classe: `large${retard > 0 ? " principal" : ""}` })}${bouton("Importer une sauvegarde", "importer", {}, { classe: "large" })}
-    <h2>Illustrations</h2><p>${actives() ? "Pack HeroQuest Expert Edition de Genseric installé. Tes portraits personnels restent prioritaires." : "Choisis le fichier JSON du pack HQEE dans Fichiers. Les images restent sur ce téléphone, à part des copies de sauvegarde."}</p>${actives() ? bouton("Retirer les illustrations", "sansIllustrations", {}, { classe: "large" }) : bouton("Importer les illustrations", "importer", {}, { classe: "large" })}
+    <h2>Illustrations</h2><p>Choisis un pack dans Fichiers. Les images restent sur ce téléphone, à part des copies de sauvegarde. Tes photos restent prioritaires.</p><ul class="liste">${[
+      ["heros", "Portraits des héros", "Aventuriers du jeu"],
+      ["hqee", "Pack HQEE", "Objets, sorts et talents, par Genseric"],
+    ].map(([p, nom, quoi]) => rangee(nom, packActif(p) ? `${quoi}. Installé.` : `${quoi}. Absent.`, packActif(p) ? bouton("Retirer", "sansIllustrations", { pack: p }, { nom: `Retirer : ${nom}` }) : ""))}</ul>${bouton("Importer des illustrations", "importer", {}, { classe: "large" })}
     <h2>Mort d’un héros</h2>${onglets(Object.entries(MODES).map(([v, x]) => [v, x.nom]), etat.mode, "mode")}<p>${MODES[etat.mode].texte}</p>
     <h2>Campagne</h2>${bouton("Règles de progression", "regles", {}, { classe: "large" })}${bouton("Repos du groupe", "repos", {}, { classe: "large", off: !!etat.quete })}${bouton("Nouvelle campagne", "nouvelle", {}, { classe: "large danger" })}
     <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu.</p>`;

@@ -472,8 +472,8 @@ const actions = {
   importer() {
     $("fichier").click();
   },
-  async sansIllustrations() {
-    await illustrations.retirer();
+  async sansIllustrations({ pack }) {
+    await illustrations.retirer(pack);
     afficher();
     bulle("Illustrations retirées");
   },
@@ -558,27 +558,33 @@ const formulaires = {
   composer(f) {
     const classes = f.getAll("classes");
     if (!classes.length || classes.length > m.MAX_GROUPE) return erreur(`Choisis entre 1 et ${m.MAX_GROUPE} héros.`);
-    const neuf = classes.find((c) => !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
-    if (neuf) {
-      aCreer = classes;
-      return ouvrir(
-        CLASSES[neuf].nom,
-        html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="principal large">Créer le ${CLASSES[neuf].nom}</button></form>`,
-      );
-    }
+    if (creerManquant(classes)) return;
     modifier("Groupe modifié", () => composerGroupe(classes));
   },
   creer(f, { classe }) {
     const classes = aCreer;
-    const autre = classes.find((c) => c !== classe && !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
+    const fini = !sansFiche(classes.filter((c) => c !== classe));
     modifier(`${CLASSES[classe].nom} créé`, () => {
       m.creerHeros(etat, classe, lireStats(f));
-      if (!autre) composerGroupe(classes);
+      if (fini) composerGroupe(classes);
     });
-    if (autre) actions.composer();
+    creerManquant(classes);
   },
 };
+// Classes de Delthrak : leurs valeurs se recopient depuis la carte, l'une après l'autre.
 let aCreer = [];
+const sansFiche = (classes) => classes.find((c) => !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
+function creerManquant(classes) {
+  const neuf = sansFiche(classes);
+  if (!neuf) return false;
+  aCreer = classes;
+  const nom = CLASSES[neuf].nom;
+  ouvrir(
+    nom,
+    html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="principal large">Créer ${/^[AEIOU]/.test(nom) ? "l’" : "le "}${nom}</button></form>`,
+  );
+  return true;
+}
 function composerGroupe(classes) {
   m.composer(
     etat,
@@ -662,9 +668,9 @@ async function exporterCampagne() {
 
 async function importerIllustrations(pack) {
   try {
-    await illustrations.installer(pack);
+    const nom = await illustrations.installer(pack);
     afficher();
-    bulle("Illustrations installées");
+    bulle(nom === "heros" ? "Portraits des héros installés" : "Illustrations installées");
   } catch {
     ouvrir("Illustrations refusées", html`<p>Le fichier est incomplet, ou ce navigateur refuse de le garder. Rien n’a changé.</p>`);
   }

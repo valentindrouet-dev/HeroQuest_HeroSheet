@@ -37,7 +37,7 @@ npm test
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/vues.js` | Écrans |
-| `js/illustrations.js` | Pack d’images importé par le joueur, gardé sur l’appareil |
+| `js/illustrations.js` | Packs d’images importés par le joueur (portraits des héros, pack HQEE), gardés sur l’appareil |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 

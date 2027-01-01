@@ -20,6 +20,15 @@ test("le pack d'illustrations est reconnu et lu", () => {
   assert.ok(!estPack({ version: 3 }) && !estPack(null));
   assert.equal(lirePack(pack).t46[0], 0x52);
 });
+test("les portraits officiels forment un pack à part", () => {
+  const images = Object.fromEntries(["nain", "berserker"].flatMap((c) => ["buste", "visage", "scene"].map((v) => [`${c}-${v}`, webp])));
+  const pack = { format: "HEROSHEET-HEROS-1", images };
+  assert.ok(estPack(pack));
+  assert.equal(Object.keys(lirePack(pack)).length, 6);
+  assert.throws(() => lirePack({ ...pack, images: { "nain-buste": webp } }), /nain-visage/);
+  assert.throws(() => lirePack({ ...pack, images: { "zargon-buste": webp } }));
+  assert.throws(() => lirePack({ ...pack, images: {} }));
+});
 test("un pack incomplet ou douteux est refusé en entier", () => {
   const sans = complet();
   delete sans.images.t46;
