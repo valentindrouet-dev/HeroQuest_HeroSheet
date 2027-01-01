@@ -215,6 +215,11 @@ dialog::backdrop { background: #120806b8; }
 .portrait { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 35%, #ffedc4, #c99a58); color: var(--doux); }
 .portrait img { position: absolute; width: 190%; max-width: none; left: -45%; top: -6%; mix-blend-mode: multiply; }
 .portrait.photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; mix-blend-mode: normal; }
+/* Cadrage des scènes du pack HQEE : le visage reste visible dans tous les formats. */
+.portrait.scene img { object-position: 50% 15%; }
+.portrait.s-nain img { object-position: 42% 14%; }
+.portrait.s-elfe img { object-position: 27% 5%; }
+.portrait.s-enchanteur img { object-position: 64% 22%; }
 .portrait .ic { width: 46%; height: 46%; stroke-width: 1.4; }
 .vignette { width: 48px; height: 48px; flex: none; object-fit: cover; border: 3px double #925628; border-radius: 3px; }
 
@@ -280,9 +285,8 @@ dialog::backdrop { background: #120806b8; }
 .banniere .portrait.photo { mix-blend-mode: normal; width: 118px; }
 .banniere .portrait.photo img { mask-image: radial-gradient(ellipse closest-side, #000 75%, transparent); }
 .banniere .portrait.scene { width: 65%; max-width: none; }
-.banniere .portrait.scene img { object-position: 50% 30%; mask-image: linear-gradient(90deg, transparent, #000 47%); }
-.banniere .s-nain img { object-position: 30% 20%; }
-.banniere .s-elfe img { object-position: 18% 50%; }
+.banniere .portrait.scene img { mask-image: linear-gradient(90deg, transparent, #000 47%); }
+.banniere .s-elfe img { mask-image: linear-gradient(90deg, transparent, #000 28%); }
 
 .parchemin, .carte {
   position: relative;

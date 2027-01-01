@@ -272,7 +272,7 @@ export function obstacle(etat, h, k) {
     return "Demande un rang I ou II de cette voie";
   if (h.entraine) return "Après la prochaine quête";
   if (h.xp < prix.xp || h.or < prix.or)
-    return `${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""} nécessaires`;
+    return `Il faut ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}`;
   return "";
 }
 function avecTalent(h, k) {
