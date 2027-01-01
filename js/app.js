@@ -4,6 +4,7 @@ import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as vues from "./vues.js";
 import * as illustrations from "./illustrations.js";
+import { VERSION } from "./version.js";
 import { $, html, icone, bouton, bulle, ouvrir, fermer } from "./ui.js";
 
 const CLE = "herosheet-v3";
@@ -472,6 +473,14 @@ const actions = {
   importer() {
     $("fichier").click();
   },
+  async majApp() {
+    try {
+      if (maj.prete || (await versionPubliee())) return location.reload();
+      bulle(`HeroSheet ${VERSION} est à jour`);
+    } catch {
+      bulle("Vérification impossible sans réseau");
+    }
+  },
   async sansIllustrations() {
     await illustrations.retirer();
     afficher();
@@ -758,22 +767,36 @@ function direReseau(t) {
   reseau = t;
   if ($("reseau")) $("reseau").textContent = t;
 }
-// Mise à jour automatique : au lancement si rien n'a encore été touché, sinon quand l'app passe en arrière-plan.
+// Mises à jour automatiques. Le navigateur installe la nouvelle version à chaque lancement ;
+// la page se recharge ensuite si personne n'a encore touché l'écran, sinon en passant en arrière-plan.
+// Ne pas appeler registration.update() : dans WebKit, recharger ensuite bloque les mises à jour suivantes.
+const maj = { touche: false, prete: false };
+const libre = () => !$("feuille").open && !document.activeElement?.matches("input, textarea");
+// Vrai si le site propose une autre version que celle gardée hors ligne.
+async function versionPubliee() {
+  const sw = await (await fetch("./sw.js", { cache: "no-store" })).text();
+  const v = /VERSION = "(\w+)"/.exec(sw)?.[1];
+  return !!v && !(await caches.keys()).some((k) => k.endsWith("-" + v));
+}
 async function horsLigne() {
   try {
     const sw = navigator.serviceWorker;
-    const dejaLa = !!sw.controller;
-    let touche = false;
-    let nouvelle = false;
-    const saisie = () => $("feuille").open || document.activeElement?.matches("input, textarea");
-    const recharger = () => nouvelle && !saisie() && location.reload();
-    addEventListener("pointerdown", () => (touche = true), { once: true, capture: true });
+    let precedent = sw.controller; // vide à la toute première ouverture : rien à remplacer
+    addEventListener("pointerdown", () => (maj.touche = true), { capture: true });
     sw.addEventListener("controllerchange", () => {
-      nouvelle = dejaLa;
-      if (!touche) recharger();
+      if (precedent) maj.prete = true;
+      precedent = sw.controller;
+      if (maj.prete && !maj.touche && libre()) location.reload();
+    });
+    document.addEventListener("visibilitychange", async () => {
+      if (document.hidden) return maj.prete && libre() && location.reload();
+      // Retour dans l'app : iOS la réaffiche sans la relancer, il faut donc vérifier ici aussi.
+      maj.touche = false;
+      const autre = maj.prete || (await versionPubliee().catch(() => false));
+      if (autre && !maj.touche && libre()) location.reload();
     });
     const reg = await sw.register("./sw.js");
-    document.addEventListener("visibilitychange", () => (document.hidden ? recharger() : reg.update().catch(() => {})));
+    reg.addEventListener("updatefound", () => sw.controller && bulle("Mise à jour en cours…"));
     await sw.ready;
     direReseau("Prêt hors ligne.");
   } catch {

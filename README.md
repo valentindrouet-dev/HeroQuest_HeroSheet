@@ -38,6 +38,7 @@ npm test
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/vues.js` | Écrans |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
+| `js/version.js` | Numéro affiché en haut de l’écran, à augmenter à chaque publication |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 

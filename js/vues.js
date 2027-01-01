@@ -2,6 +2,7 @@
 import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES, EMPLACEMENTS } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
+import { VERSION, PUBLIEE } from "./version.js";
 import { html, icone, bouton, onglets } from "./ui.js";
 import { actives, blason, imageDe, imageRelique, imageTalent } from "./illustrations.js";
 
@@ -24,7 +25,7 @@ export function tete(etat, annulable, classe) {
   const sous = etat.quete
     ? BOITES[QUETES[etat.quete.ref]?.boite] || "Quête libre"
     : etat.enchaine ? "Pas de halte avant la suite" : "Entre deux quêtes";
-  return html`<img class="blason" src="${blason(classe) || "assets/180.png"}" alt="" /><div class="titre"><b>${etat.quete ? etat.quete.titre : etat.enchaine ? "En chemin" : "En ville"}</b><small>${sous}</small></div>${bouton(icone("annuler"), "annuler", {}, { classe: "discret", nom: "Annuler la dernière modification", off: !annulable })}`;
+  return html`<img class="blason" src="${blason(classe) || "assets/180.png"}" alt="" /><div class="titre"><b>${etat.quete ? etat.quete.titre : etat.enchaine ? "En chemin" : "En ville"}</b><small>${sous}</small></div><span class="version">v${VERSION}</span>${bouton(icone("annuler"), "annuler", {}, { classe: "discret", nom: "Annuler la dernière modification", off: !annulable })}`;
 }
 export const nav = (etat, vue) =>
   [
@@ -275,5 +276,6 @@ export function carnet(etat) {
     <h2>Illustrations</h2><p>${actives() ? "Objets, sorts et talents illustrés par le pack HeroQuest Expert Edition de Genseric." : "Le pack HQEE de Genseric illustre les objets, les sorts et les talents. Choisis son fichier JSON dans Fichiers : il reste sur ce téléphone."}</p>${actives() ? bouton("Retirer les illustrations", "sansIllustrations", {}, { classe: "large" }) : bouton("Importer les illustrations", "importer", {}, { classe: "large" })}
     <h2>Mort d’un héros</h2>${onglets(Object.entries(MODES).map(([v, x]) => [v, x.nom]), etat.mode, "mode")}<p>${MODES[etat.mode].texte}</p>
     <h2>Campagne</h2>${bouton("Règles de progression", "regles", {}, { classe: "large" })}${bouton("Repos du groupe", "repos", {}, { classe: "large", off: !!etat.quete })}${bouton("Nouvelle campagne", "nouvelle", {}, { classe: "large danger" })}
+    <h2>Version</h2><p>HeroSheet ${VERSION}, du ${PUBLIEE}. Les mises à jour s’installent seules quand il y a du réseau.</p>${bouton("Chercher une mise à jour", "majApp", {}, { classe: "large" })}
     <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu. Portraits des héros : HeroQuest, © Hasbro.</p>`;
 }

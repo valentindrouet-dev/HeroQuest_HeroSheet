@@ -138,7 +138,8 @@ label.ligne select { width: auto; min-width: 130px; margin: 0; }
 }
 #tete button { color: inherit; }
 .blason { width: 36px; height: 36px; flex: none; border-radius: 4px; object-fit: cover; }
-.titre { flex: 1; }
+.titre { flex: 1; min-width: 0; }
+.version { flex: none; font-size: 14px; color: #ebcfa8; font-variant-numeric: lining-nums; }
 .titre b { display: block; font-size: 19px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titre small { font-size: 14px; color: #ebcfa8; }
 #page { padding: 12px 14px; }
