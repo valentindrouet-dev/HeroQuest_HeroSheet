@@ -6,7 +6,7 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les port
 
 ## Ce que fait l’app
 
-- **Table** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
+- **Groupe** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
 - **Carnet** : campagnes, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
@@ -45,7 +45,7 @@ npm test
 | `js/vues.js` | Écrans |
 | `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
-| `js/version.js` | Numéro affiché sur la Table et dans le Carnet, à augmenter à chaque publication |
+| `js/version.js` | Numéro affiché sur l’écran Groupe et dans le Carnet, à augmenter à chaque publication |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 

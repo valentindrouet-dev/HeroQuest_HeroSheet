@@ -9,7 +9,7 @@ const ui = (etat, plus = {}) => ({ h: m.groupe(etat)[0], onglet: "fiche", voie: 
 const table = (etat) => String(vues.table(etat, ui(etat)));
 const compter = (texte, motif) => texte.split(motif).length - 1;
 
-test("la Table montre les quatre héros, leurs PV et une seule action principale", () => {
+test("le Groupe montre les quatre héros, leurs PV et une seule action principale", () => {
   const t = table(m.nouvelEtat());
   assert.equal(compter(t, "<article"), 4);
   for (const pv of ["8 PV sur 8", "7 PV sur 7", "6 PV sur 6", "4 PV sur 4"]) assert.ok(t.includes(pv), pv);
@@ -35,7 +35,7 @@ test("en quête : un mort n'a plus de boutons, un hors-combat garde les siens", 
   assert.ok(t.includes(`${m.nomDe(barbare)}, retirer 1 PV`));
 });
 
-test("PV et Esprit entamés passent en rouge, sur la Table et sur la fiche", () => {
+test("PV et Esprit entamés passent en rouge, sur le Groupe et sur la fiche", () => {
   const etat = m.nouvelEtat();
   const [barbare] = m.groupe(etat);
   for (const vue of ["table", "heros"]) assert.ok(!String(vues[vue](etat, ui(etat))).includes("perdu"), vue);
@@ -76,6 +76,23 @@ test("objets : les dés sont dessinés, pas écrits", () => {
   assert.equal(String(vues.description({ texte: "<b>" })), "<b>"); // échappé par l'écran qui l'affiche
   const etat = m.nouvelEtat();
   assert.doesNotMatch(String(vues.lieu(etat, ui(etat))).replace(/<[^>]+>/g, ""), /\dés? (d’attaque|de défense|de déplacement)|en défense/);
+});
+
+test("Esprit, sorts et talents s'affichent sans leur maximum, les PV avec", () => {
+  const etat = m.nouvelEtat();
+  const h = m.groupe(etat)[3];
+  h.xp = 1;
+  m.apprendre(etat, h, 0);
+  m.commencer(etat, "base-1", "", etat.groupe);
+  h.lances = ["genie"];
+  const lu = (vue) => String(vues[vue](etat, ui(etat, { h }))).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.match(lu("table"), /4 \/4/);
+  assert.match(lu("table"), /Enchanteur .*4 \/4 .* 6 8 1 /);
+  assert.match(lu("heros"), /Esprit 6 Attaque/);
+  assert.match(lu("heros"), /Sorts disponibles 8 Talents préparés 1 /);
+  // Seuls les PV gardent leur maximum : quatre cartes, puis quatre médaillons et la jauge Corps.
+  assert.equal(lu("table").split("/").length - 1, 4);
+  assert.equal(lu("heros").split("/").length - 1, 5);
 });
 
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {

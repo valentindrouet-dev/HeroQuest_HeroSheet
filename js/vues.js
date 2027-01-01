@@ -46,14 +46,14 @@ export const etendard = (n) =>
 
 export const nav = (etat, vue) =>
   [
-    ["table", "table", "Table"],
+    ["table", "table", "Groupe"],
     ["heros", "heros", "Héros"],
     ["lieu", etat.quete ? "quete" : "ville", etat.quete ? "Quête" : "Ville"],
     ["carnet", "carnet", "Carnet"],
   ].map(([v, i, t]) =>
     html`<button type="button" data-action="vue" data-args="${JSON.stringify({ v })}"${v === vue ? html` aria-current="page"` : ""}>${icone(i)}${t}</button>`);
 
-/* ---------- Table ---------- */
+/* ---------- Groupe ---------- */
 
 const pas = (h, cle, d, max, sujet) =>
   bouton(icone(d > 0 ? "plus" : "moins"), cle, { id: h.id, d }, {
@@ -88,12 +88,12 @@ function carteHeros(etat, h, photo) {
   const sorts = m.sortsDe(etat, h).length;
   const prets = h.prepares.filter((k) => k !== null);
   const restants = prets.filter((k) => !h.utilises.includes(k)).length;
-  const esprit = html`${reste(h.esprit, m.statsDe(h).esprit)}/${m.statsDe(h).esprit}`;
+  const esprit = reste(h.esprit, m.statsDe(h).esprit);
   const puce = (i, t, o, nom) => bouton(html`${icone(i)}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
     puce("esprit", sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.statsDe(h).esprit}`),
-    sorts > 0 && puce("livre", `${sorts - h.lances.length}/${sorts}`, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
-    prets.length > 0 && puce("etoile", `${restants}/${prets.length}`, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
+    sorts > 0 && puce("livre", sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
+    prets.length > 0 && puce("etoile", restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
   const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}<span>${reste(h.pv, max)}/${max}</span></span>${segments(max, h.pv)}</div>`;
   return html`<article class="hq-carte c-${h.classe}${(etat.quete && !engage) || tombe || h.etat === "ko" ? " eteint" : ""}">
@@ -154,7 +154,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
 }
 
 const jauge = (h, cle, nom, max) =>
-  html`<div class="jauge ${cle}"><span>${icone(cle === "pv" ? "coeur" : "esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${reste(h[cle], max)} / ${max}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
+  html`<div class="jauge ${cle}"><span>${icone(cle === "pv" ? "coeur" : "esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${reste(h[cle], max)}${cle === "pv" ? ` / ${max}` : ""}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
 
 function tableDes(h) {
   const c = m.combat(h);
@@ -181,8 +181,8 @@ function fiche(etat, h) {
   const armure = h.sac.filter((o) => o.equipe).map(m.infos).filter((x) => x.emplacement !== "main").map((x) => x.nom);
   return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}${actif ? puceEtats(h) : ""}
     <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", traits(arme))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
-      sorts ? conduite("Sorts disponibles", `${sorts - h.lances.length} / ${sorts}`, "sorts") : ""
-    }${conduite("Talents préparés", `${prets.length} / 3`, "talents")}</ul>${
+      sorts ? conduite("Sorts disponibles", sorts - h.lances.length, "sorts") : ""
+    }${conduite("Talents préparés", prets.length, "talents")}</ul>${
       prets.length || h.relique
         ? html`<ul class="liste">${prets.map((k) => {
             const t = m.talent(h, k);
