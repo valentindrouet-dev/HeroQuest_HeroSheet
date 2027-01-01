@@ -56,7 +56,7 @@ export const icone = (nom) =>
 
 // Bouton relié à une action de app.js. args : valeurs lues par l'action.
 export const bouton = (contenu, action, args = {}, { classe = "", off = false, nom = "", appuye } = {}) =>
-  html`<button type="button" class="${classe}" data-action="${action}" data-args="${JSON.stringify(args)}"${off ? html` disabled` : ""}${nom ? html` aria-label="${nom}"` : ""}${appuye === undefined ? "" : html` aria-pressed="${!!appuye}"`}>${contenu}</button>`;
+  html`<button type="button" class="${classe}" data-action="${action}" data-args="${JSON.stringify(args)}"${off ? html` disabled` : ""}${nom ? html` aria-label="${nom}"` : ""}${appuye === undefined ? "" : html` aria-pressed="${String(!!appuye)}"`}>${contenu}</button>`;
 
 export const onglets = (choix, actif, action, args = {}) =>
   html`<div class="onglets">${choix.map(([v, t]) => bouton(t, action, { ...args, v }, { appuye: v === actif }))}</div>`;

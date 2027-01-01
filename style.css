@@ -313,7 +313,7 @@ dialog::backdrop { background: #120806a6; }
 .bandeau { margin-bottom: 10px; padding: 11px 12px; border-radius: 5px; background: #85241b; color: var(--hq-ivoire); text-align: center; }
 
 /* ---------- Héros ---------- */
-.hq-bande { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; margin: -6px 0 9px; }
+.hq-bande { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; margin: 2px 0 9px; }
 .hq-bande button { flex-direction: column; gap: 0; padding: 4px 0 0; border: 0; background: none; color: var(--hq-encre); font-size: 0.9375rem; }
 .hq-bande button > span { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 58px; min-height: 22px; margin-top: -9px; padding: 1px 6px; border: 1px solid var(--hq-bord); border-radius: 4px; background: var(--hq-ivoire); }
 .hq-bande button > span .ic { width: 13px; height: 13px; color: var(--hq-rouge); }
@@ -353,7 +353,7 @@ dialog::backdrop { background: #120806a6; }
 .trio dd { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; font-size: 1.0625rem; }
 .trio dd + dd { min-height: 0; margin-top: -6px; padding-bottom: 5px; }
 .conduites li + li { background: var(--double-filet); background-position: top, 50% 3px; }
-.conduites button { display: flex; width: 100%; min-height: 46px; padding: 4px 2px; border: 0; background: none; gap: 9px; text-align: left; }
+.conduites button { display: flex; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; background: none; gap: 9px; text-align: left; }
 .conduites span { flex: none; color: var(--hq-rouge); }
 .conduites i { flex: 1; min-width: 12px; height: 2px; margin-top: 9px; background: radial-gradient(circle, #a8764f 45%, transparent 50%) 0 / 5px 2px; }
 .conduites b { text-align: right; }
@@ -376,17 +376,26 @@ dialog::backdrop { background: #120806a6; }
 
 .volet > .onglets { margin: 12px 0; }
 .volet > h2:first-child { margin-top: 12px; }
-.cartes { display: grid; gap: 11px; }
-.carte, .mission { display: flow-root; padding: 12px; background-color: #f0e3c3; box-shadow: none; border-width: 1px; border-color: var(--hq-filet); }
+.volet > .onglets + h2 { margin-top: 14px; }
+.cartes { display: grid; gap: 9px; }
+.carte, .mission { position: relative; display: flow-root; padding: 10px 12px 11px; background-color: #f0e3c3; box-shadow: none; border-width: 1px; border-color: var(--hq-filet); }
 .mission { margin-top: 16px; }
 .carte h3, .mission h3 { margin: 2px 0 5px; font-size: 1.125rem; }
+.carte h3 { margin: 0 34px 4px 0; }
+.carte h3 small { display: inline; }
+.carte p, .mission p { line-height: 1.35; text-align: justify; text-wrap: pretty; -webkit-hyphens: auto; hyphens: auto; -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 3; hyphenate-limit-chars: 7 3 3; }
 .carte button, .mission button { margin-top: 10px; clear: both; }
-.carte .vignette { float: right; width: 92px; height: 92px; margin: 0 0 6px 10px; }
+/* Coche d'un talent préparé, rond vide s'il ne l'est pas : c'est aussi le bouton pour changer. */
+.carte .coche { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
+.coche .ic { width: 25px; height: 25px; stroke-width: 3; }
+.coche i { width: 21px; height: 21px; border: 1.5px solid var(--hq-bord); border-radius: 50%; }
+.coche[aria-pressed="true"]:disabled { opacity: 1; }
+.carte .vignette { float: left; width: 64px; height: 64px; margin: 2px 10px 4px 0; }
 .mission .vignette { float: right; margin: 0 0 6px 10px; }
 .carte.prete { border-color: var(--hq-vert); box-shadow: 0 0 0 1px var(--hq-vert); }
 .carte.fermee { background: none; }
 .carte.fermee h3 { color: var(--hq-brun); }
-.frein { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.frein { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
 .mission small .ic { width: 16px; height: 16px; vertical-align: -3px; }
 
 /* ---------- Quête et départ ---------- */

@@ -307,14 +307,6 @@ const actions = {
     const h = H(id);
     modifier(`Appris : ${m.talent(h, k).nom}`, () => m.apprendre(etat, h, k));
   },
-  conseil({ id }) {
-    const h = H(id);
-    const { resume, conseil } = TALENTS[h.classe];
-    ouvrir(
-      "Parcours conseillé",
-      html`<p class="hq-recit">${resume}</p><ol class="liste">${conseil.talents.map((k, i) => html`<li><div><b>${["I", "II", "III"][i]}. ${m.talent(h, k).nom}</b><small>${m.talent(h, k).effet}</small></div></li>`)}</ol><p>${conseil.texte}</p>${bouton("Règles de progression", "regles", {}, { classe: "large" })}`,
-    );
-  },
   preparer({ id, k }) {
     const h = H(id);
     const essai = structuredClone(h);

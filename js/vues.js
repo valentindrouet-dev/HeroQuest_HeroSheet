@@ -233,16 +233,15 @@ function talents(etat, h, voie) {
   if (!T) return html`<p class="vide">Les talents du ${CLASSES[h.classe].nom} restent à écrire. Ses XP sont comptés en attendant.</p>`;
   const prix = m.cout(h);
   const v = T.voies[voie];
-  return html`<p class="bourse">${icone("etoile")}<b>${h.xp}</b> XP à dépenser${bouton("Parcours conseillé", "conseil", { id: h.id })}</p>
-    <p class="aide">${h.talents.length === 9 ? "Toutes les voies sont maîtrisées." : h.entraine ? "Entraînement fait. Le prochain sera possible après une quête." : `Prochain talent : ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}.`}</p>
+  return html`<p class="bourse">${icone("etoile")}<b>${h.xp}</b> XP à dépenser</p>
     ${onglets(T.voies.map((x, i) => [i, x.nom]), voie, "voie")}
     <h2>${v.but}</h2><div class="cartes">${v.talents.map(([nom, effet], r) => {
       const k = voie * 3 + r;
       const appris = h.talents.includes(k);
       const pret = h.prepares[r] === k;
       const frein = appris ? "" : m.obstacle(etat, h, k);
-      return html`<article class="carte${pret ? " prete" : ""}${appris || !frein ? "" : " fermee"}">${vignette(imageTalent(h.classe, k))}<small>Rang ${ROMAINS[r]}${T.conseil.talents.includes(k) ? " · Conseillé" : ""}</small><h3>${nom}</h3><p>${effet}</p>${
-        appris ? bouton(pret ? html`${icone("ok")}Préparé` : "Préparer", "preparer", { id: h.id, k }, { off: !!etat.quete, appuye: pret })
+      return html`<article class="carte${pret ? " prete" : ""}${appris || !frein ? "" : " fermee"}">${vignette(imageTalent(h.classe, k))}<h3>${nom}<small> - Rang ${ROMAINS[r]}</small></h3><p>${effet}</p>${
+        appris ? bouton(pret ? icone("ok") : html`<i></i>`, "preparer", { id: h.id, k }, { classe: "coche", off: !!etat.quete, appuye: pret, nom: `${nom}, préparé` })
         : frein ? html`<small class="frein">${icone("cadenas")}${frein}</small>`
         : bouton(`Apprendre pour ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}`, "apprendre", { id: h.id, k }, { classe: "appel" })
       }</article>`;

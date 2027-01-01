@@ -52,6 +52,20 @@ test("ni annulation, ni message surgissant, ni texte sous l'heure", () => {
   for (const f of ["js/app.js", "js/vues.js", "js/ui.js", "index.html"]) assert.doesNotMatch(lire(f), /"annuler"|Annuler|bulle|id="tete"/, f);
 });
 
+test("talents : nom et rang sur une ligne, coche verte pour un talent préparé, rond vide sinon", () => {
+  const etat = m.nouvelEtat();
+  const [h] = m.groupe(etat);
+  h.xp = 1;
+  const vue = () => String(vues.heros(etat, ui(etat, { onglet: "talents" })));
+  assert.ok(!vue().includes("coche"));
+  m.apprendre(etat, h, 0);
+  assert.match(vue(), /Frappe brutale<small> - Rang I<\/small>/);
+  assert.match(vue(), /class="coche"[^>]*aria-pressed="true"/);
+  m.preparer(etat, h, 0);
+  assert.match(vue(), /class="coche"[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(vue(), /Parcours conseillé|Entraînement fait|Préparer</);
+});
+
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {
   const etat = m.nouvelEtat();
   const t = String(vues.carnet(etat)) + vues.parcours(etat, "base") + vues.parcours(etat, "delthrak");
