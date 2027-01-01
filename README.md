@@ -2,7 +2,7 @@
 
 Fiches de héros et carnet de campagne en français, pour jouer à HeroQuest avec un iPhone posé à côté du plateau. Un seul téléphone suit tout le groupe. L’application officielle sur iPad garde le rôle de Zargon ; les deux ne communiquent pas.
 
-Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu et appartiennent à Hasbro.
+Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu et appartiennent à Hasbro. Les faces de dés (`assets/des/`) ont été fournies par le joueur, sauf le dé rouge, redessiné.
 
 ## Ce que fait l’app
 

@@ -28,6 +28,8 @@ const ruban = (h, balise = "span") => {
   return balise === "h1" ? html`<h1 class="${classe}">${nom}</h1>` : balise === "h2" ? html`<h2 class="${classe}">${nom}</h2>` : html`<span class="${classe}">${nom}</span>`;
 };
 // Valeur actuelle, en rouge dès qu'elle est sous son maximum.
+// Face de dé : crâne en attaque, lion en défense, dé rouge en déplacement.
+const de = (face) => html`<img class="de" src="assets/des/${face}.webp" alt="" />`;
 export const reste = (n, max) => html`<b class="reste${n < max ? " perdu" : ""}">${n}</b>`;
 const segments = (n, plein) =>
   html`<span class="hq-segments" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`<i class="${i < plein ? "plein" : ""}"></i>`)}</span>`;
@@ -103,7 +105,7 @@ function carteHeros(etat, h, photo) {
     }
     ${
       alarme ||
-      html`<div class="hq-des" role="img" aria-label="Attaque ${des(c.atq)}, défense ${des(c.def)}, déplacement ${des(c.dep)}"><span>${icone("epee")}${c.atq}</span><span>${icone("bouclier")}${c.def}</span><span>${icone("botte")}${c.dep}${c.cases ? signe(c.cases) : ""}</span></div>
+      html`<div class="hq-des" role="img" aria-label="Attaque ${des(c.atq)}, défense ${des(c.def)}, déplacement ${des(c.dep)}"><span>${de("crane")}${c.atq}</span><span>${de("lion")}${c.def}</span><span>${de("rouge")}${c.dep}${c.cases ? signe(c.cases) : ""}</span></div>
       <div class="ressources">${etat.quete && !engage ? html`<small>Ne participe pas</small>` : ressources}</div>`
     }
   </article>`;
@@ -154,7 +156,7 @@ const jauge = (h, cle, nom, max) =>
 
 function tableDes(h) {
   const c = m.combat(h);
-  return html`<dl class="trio"><div><dt>Attaque</dt><dd>${icone("epee")}${des(c.atq)}</dd></div><div><dt>Défense</dt><dd>${icone("bouclier")}${des(c.def)}</dd></div><div><dt>Déplacement</dt><dd>${icone("botte")}${des(c.dep)}</dd>${c.cases ? html`<dd><small>${signe(c.cases)} cases</small></dd>` : ""}</div></dl>`;
+  return html`<dl class="trio"><div><dt>Attaque</dt><dd>${de("crane")}${des(c.atq)}</dd></div><div><dt>Défense</dt><dd>${de("lion")}${des(c.def)}</dd></div><div><dt>Déplacement</dt><dd>${de("rouge")}${des(c.dep)}</dd>${c.cases ? html`<dd><small>${signe(c.cases)} cases</small></dd>` : ""}</div></dl>`;
 }
 
 const rangee = (titre, texte, actions, classe = "", image) =>
