@@ -1,0 +1,37 @@
+@font-face{font-family:GuildeRune;src:url(assets/GuildeRune-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:GuildeRune;src:url(assets/GuildeRune-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+body,body *{font-family:GuildeRune,sans-serif!important;font-synthesis:none}
+body{line-height:1.38}
+button,.line button,.paths button{font-size:15px;font-weight:700;line-height:1.2}
+input,textarea,select{font-size:16px}
+.top b{font-size:18px;letter-spacing:1.9px}
+.top small,small,.need{font-size:14px;line-height:1.32}
+h1,.hq h1{letter-spacing:-.25px;font-size:clamp(23px,7vw,34px)}
+h2{font-size:20px}h3{font-size:18px}
+.tag,.rec{font-size:12px;letter-spacing:.8px}
+.rec{letter-spacing:.1px}
+.meter strong{font-size:17px}
+.meter b{font-size:19px}
+.dice small{font-weight:400;font-size:14px}
+.dice b,.purse button,.block.primary{font-size:18px}
+nav button{font-size:14px;font-weight:700}
+.team{gap:5px}
+.team button,.hq .team button{padding:0 2px 3px;text-align:center;height:auto}
+.team .portrait,.hq .team .portrait{position:relative;display:block;width:calc(100% + 4px);left:-2px;top:0;height:39px;margin:0 0 3px}
+.team .portrait img:not(.custom):not(.scene){width:150%;left:-25%;top:-22%}
+.hq .team .portrait img.scene{object-position:center 25%;transform:none}
+.team small,.team button:last-child small,.hq .team button:last-child small{font-size:clamp(11px,3.05vw,14px);letter-spacing:0;line-height:1.32}
+.team b{font-size:14px;display:block;line-height:1.25}
+.hq .team .portrait.h2 img.scene{object-position:center 10%}
+[data-view="0"] .title{height:clamp(124px,18vh,168px)}
+.hq .title .identity h1{font-size:clamp(22px,7vw,32px)}
+@media(max-width:365px){.meter strong,.meter b{font-size:15px}.dice small{font-size:12px}.team button:last-child small,.hq .team button:last-child small{font-size:10px}.paths button{font-size:12px}.line button{font-size:13px}.team .portrait,.hq .team .portrait{height:32px}.hq .title .identity h1{font-size:20px}}
+@media(max-height:700px){.team .portrait,.hq .team .portrait{display:none}}
+.team button,.hq .team button{padding-inline:0}.team .portrait,.hq .team .portrait{width:100%;left:0}.title .identity h1{letter-spacing:0}
+@font-face{font-family:'Killam';src:url(assets/aspre-700.woff2) format('woff2');font-weight:700;size-adjust:92%;font-display:swap}
+@font-face{font-family:AaoTexte;src:url(assets/aspre-400.woff2) format('woff2');font-weight:400;size-adjust:95%;font-display:swap}
+@font-face{font-family:AaoTexte;src:url(assets/aspre-500.woff2) format('woff2');font-weight:500 600;size-adjust:95%;font-display:swap}
+@font-face{font-family:AaoTexte;src:url(assets/aspre-700.woff2) format('woff2');font-weight:700 900;size-adjust:95%;font-display:swap}
+html:not(.runes) body,html:not(.runes) body *{font-family:AaoTexte,sans-serif!important}
+html:not(.runes) :is(h1,h2,h3,.top b,.meter b,.dice b,.team b,.purse button){font-family:Killam,AaoTexte,sans-serif!important;font-weight:700}
+html:not(.runes) :is(.line small, .dice small, .top small,nav button){font-weight:500}

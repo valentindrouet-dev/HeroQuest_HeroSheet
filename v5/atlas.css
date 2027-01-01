@@ -1,0 +1,138 @@
+.sigil {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  border: 1px solid #d5ac67;
+  background: black;
+}
+.hq .title {
+  margin: 0 -5px 10px;
+  padding-left: 13px;
+  border: 3px double #c09452;
+  background: linear-gradient(100deg, #160e0e, #401e16 52%, #190e09);
+  box-shadow: 0 2px 6px #40150075;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.hq .title .identity {
+  width: 61%;
+  text-shadow: 1px 2px 4px #160908;
+}
+.hq h1 {
+  color: #fff1c8;
+  font-size: clamp(25px, 8.1vw, 38px);
+}
+.hq .identity strong,
+.hq .identity .tag {
+  color: #f3c878;
+}
+.hq .identity button {
+  color: #ffe0a2;
+}
+.hq .title .portrait {
+  width: 65%;
+  max-width: none;
+  mix-blend-mode: normal;
+  mask-image: linear-gradient(90deg, transparent 0%, black 47%);
+}
+.hq .title .portrait img.scene,
+.hq .team .portrait img.scene {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  mask-image: none;
+}
+.hq .title .h2 img.scene,
+.hq .team .h2 img.scene {
+  object-position: 18% center;
+}
+.hq .title .h1 img.scene {
+  object-position: 30% 20%;
+}
+.hq .team .portrait {
+  overflow: hidden;
+}
+.hq .team .portrait img.scene {
+  transform: scale(1.45);
+  transform-origin: 50% 12%;
+}
+.hq .team .h2 img.scene {
+  transform-origin: 32% 5%;
+}
+.hq .team button {
+  background: #211413;
+  padding-left: 35px;
+}
+.hq .team .sel {
+  background: #79241a;
+}
+.hq .title .portrait img.custom {
+  mask-image: none;
+}
+.hq .thumb {
+  float: left;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border: 3px double #925628;
+  border-radius: 3px;
+  margin: 0 10px 3px 0;
+}
+.hq .artCard {
+  float: right;
+  width: 38%;
+  margin: 10px 0 8px 10px;
+  border: 3px double #905020;
+  box-shadow: 0 2px 6px #3715064d;
+}
+.hq .card {
+  display: flow-root;
+}
+.hq .card .need {
+  clear: both;
+}
+.hq .line > .grow {
+  flex: 1 1 auto;
+}
+.hq .line > button {
+  flex-shrink: 0;
+}
+.hq .line {
+  font-size: 16px;
+}
+.hq .title .identity h1 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-height: 2.36em;
+}
+.hq:not([data-view="0"]) .title {
+  height: 122px;
+}
+.hq:not([data-view="0"]) .title .identity h1 {
+  font-size: 25px;
+  white-space: nowrap;
+  display: block;
+  margin: 1px 0;
+  line-height: 1.2;
+}
+.hq .team button:last-child small {
+  font-size: 10px;
+}
+@media (max-width: 379px) {
+  .hq .team button {
+    padding: 0;
+  }
+  .hq .thumb {
+    width: 40px;
+    height: 40px;
+    margin-right: 5px;
+  }
+  .hq .line button {
+    font-size: 14px;
+  }
+}
