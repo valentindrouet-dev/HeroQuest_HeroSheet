@@ -1,0 +1,758 @@
+// État courant, actions des boutons, sauvegarde sur l'appareil.
+import { CLASSES, OBJETS, SORTS, MODES, QUETES, BOITES } from "./donnees.js";
+import { TALENTS } from "./talents.js";
+import * as m from "./etat.js";
+import * as vues from "./vues.js";
+import { $, html, icone, bouton, bulle, ouvrir, fermer } from "./ui.js";
+
+const CLE = "herosheet-v3";
+const CLE_UI = "herosheet-ui";
+const clePhoto = (classe) => "herosheet-portrait-" + classe;
+
+/* ---------- Stockage ---------- */
+
+// Le stockage peut manquer ou refuser d'écrire (navigation privée, disque plein).
+const lire = (cle) => {
+  try {
+    return localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+};
+const ecrire = (cle, valeur) => {
+  try {
+    if (valeur === null) localStorage.removeItem(cle);
+    else localStorage.setItem(cle, valeur);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+let illisible = false;
+function demarrer() {
+  for (const cle of [CLE, "guilde-v2"]) {
+    const brut = lire(cle);
+    if (!brut) continue;
+    try {
+      return m.charger(JSON.parse(brut));
+    } catch {
+      // Copie gardée de côté : rien n'est perdu si la lecture échoue.
+      ecrire(cle + "-illisible", brut);
+      illisible = true;
+    }
+  }
+  return m.nouvelEtat();
+}
+
+let etat = demarrer();
+const passe = []; // [libellé, état d'avant]
+let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie" };
+try {
+  const u = JSON.parse(lire(CLE_UI));
+  if (["table", "heros", "lieu", "carnet"].includes(u?.vue)) ui.vue = u.vue;
+  if (etat.groupe.includes(u?.h)) ui.h = u.h;
+  if (["fiche", "sac", "sorts", "talents"].includes(u?.onglet)) ui.onglet = u.onglet;
+} catch {
+  // Préférences d'affichage absentes : on garde celles de départ.
+}
+
+const photos = Object.fromEntries(Object.keys(CLASSES).map((c) => [c, lire(clePhoto(c))]));
+const photo = (classe) => photos[classe];
+function poserPhoto(classe, url) {
+  if (!ecrire(clePhoto(classe), url)) return false;
+  photos[classe] = url;
+  return true;
+}
+const photoValide = (u) => typeof u === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
+
+/* ---------- Affichage ---------- */
+
+const H = (id) => m.trouver(etat, id);
+const actuel = () => H(ui.h);
+const voieDe = (h) => ui.voies[h.classe] ?? Math.floor((TALENTS[h.classe]?.conseil.talents[0] ?? 0) / 3);
+
+function afficher() {
+  if (!etat.groupe.includes(ui.h)) ui.h = etat.groupe[0];
+  const h = actuel();
+  $("tete").innerHTML = vues.tete(etat, passe.length > 0);
+  $("nav").innerHTML = vues.nav(etat, ui.vue).join("");
+  $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo });
+  if ($("reseau")) $("reseau").textContent = reseau;
+}
+function aller(changements) {
+  Object.assign(ui, changements);
+  ecrire(CLE_UI, JSON.stringify({ vue: ui.vue, h: ui.h, onglet: ui.onglet }));
+  fermer();
+  afficher();
+  scrollTo(0, 0);
+}
+
+// Toute modification passe ici : copie pour l'annulation, sauvegarde, affichage.
+function modifier(libelle, action, { discret = false } = {}) {
+  passe.push([libelle, structuredClone(etat)]);
+  if (passe.length > 40) passe.shift();
+  const suite = action();
+  enregistrer();
+  fermer();
+  afficher();
+  if (!discret) bulle(libelle, true);
+  return suite;
+}
+function enregistrer() {
+  if (!ecrire(CLE, JSON.stringify(etat))) bulle("Stockage plein ou bloqué. Exporte ta campagne.");
+}
+
+const confirmer = (titre, texte, oui, action, args) =>
+  ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "principal large" })}${bouton("Retour", "fermer", {}, { classe: "large" })}`);
+const champ = (nom, valeur, { libelle, min = 0, max = 99, id = nom }) =>
+  html`<label>${libelle}<input id="${id}" name="${nom}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${valeur}" required /></label>`;
+const vivants = (sauf) => m.groupe(etat).filter((h) => h.etat !== "mort" && h !== sauf && (!etat.quete || m.enQuete(etat, h)));
+const choixHeros = (liste, action, args, sous = () => "") =>
+  liste.map((h) => bouton(html`<b>${m.nomDe(h)}</b><small>${sous(h)}</small>`, action, { ...args, vers: h.id }, { classe: `large choix c-${h.classe}` }));
+
+// Potions et sorts que les alliés debout peuvent donner à un héros hors-combat.
+function soinsAllies(h) {
+  const offres = vivants(h)
+    .filter((a) => a.etat === "ok" && a.pv > 0)
+    .flatMap((a) => [
+      ...m.potionsDeSoin(a).map((o) => bouton(html`${icone("potion")}${m.nomDe(a)} donne : ${m.infos(o).nom}`, "boire", { id: a.id, o: o.id, vers: h.id }, { classe: "large" })),
+      ...m.sortsDeSoin(etat, a).map((s) => bouton(html`${icone("livre")}${m.nomDe(a)} lance ${SORTS[s].nom}`, "soigner", { id: a.id, s, vers: h.id }, { classe: "large" })),
+    ]);
+  return html`<h3>Par un allié</h3>${offres.length ? html`<p class="aide">Potion : allié adjacent, aucun monstre à côté.</p>${offres}` : html`<p class="vide">Aucun allié n’a de soin disponible.</p>`}`;
+}
+
+/* ---------- Actions ---------- */
+
+const actions = {
+  fermer,
+  annuler() {
+    const precedent = passe.pop();
+    if (!precedent) return;
+    etat = precedent[1];
+    enregistrer();
+    fermer();
+    afficher();
+    bulle("Annulé : " + precedent[0]);
+  },
+
+  /* Navigation */
+  vue: ({ v }) => aller({ vue: v }),
+  heros: ({ id }) => aller({ h: id }),
+  ouvrir: ({ id, o }) => aller({ vue: "heros", h: id, onglet: o }),
+  onglet: ({ v }) => aller({ onglet: v }),
+  voie({ v }) {
+    ui.voies[actuel().classe] = v;
+    afficher();
+  },
+  boutique({ v }) {
+    ui.boutique = v;
+    afficher();
+  },
+
+  /* Points de vie et états */
+  pv({ id, d }) {
+    const h = H(id);
+    const tombe = modifier(`${m.nomDe(h)} : ${vues.signe(d)} PV`, () => m.changerPv(h, d), { discret: true });
+    if (tombe && m.enQuete(etat, h)) actions.zero({ id });
+  },
+  esprit({ id, d }) {
+    const h = H(id);
+    modifier(`${m.nomDe(h)} : ${vues.signe(d)} Esprit`, () => m.changerEsprit(h, d), { discret: true });
+  },
+  zero({ id }) {
+    const h = H(id);
+    const potions = m.potionsDeSoin(h);
+    const sorts = m.sortsDeSoin(etat, h);
+    const standard = etat.mode === "standard";
+    ouvrir(
+      h.etat === "ko" ? `Soigner ${m.nomDe(h)}` : `${m.nomDe(h)} tombe à 0 PV`,
+      html`<p>${MODES[etat.mode].texte}</p>${potions.map((o) => bouton(html`${icone("potion")}Boire : ${m.infos(o).nom}`, "boire", { id, o: o.id }, { classe: "large" }))}${sorts.map((s) =>
+        bouton(html`${icone("livre")}Lancer ${SORTS[s].nom}${standard ? ", s’il n’a pas encore agi" : ""}`, "soigner", { id, s, vers: id }, { classe: "large" }))}${
+        !potions.length && !sorts.length ? html`<p class="vide">Aucune potion ni sort de soin sur sa fiche.</p>` : ""
+      }${
+        h.etat === "ko" ? soinsAllies(h)
+        : standard ? bouton("Mort du héros", "mort", { id }, { classe: "principal large" })
+        : bouton("Hors-combat", "ko", { id }, { classe: "principal large" })
+      }${h.etat === "ko" ? "" : bouton("Erreur de saisie, annuler", "annuler", {}, { classe: "large" })}`,
+    );
+  },
+  ko({ id }) {
+    const h = H(id);
+    modifier(`${m.nomDe(h)} est hors-combat`, () => m.mettreHorsCombat(h));
+  },
+  tourKo({ id }) {
+    const h = H(id);
+    if (h.crane) return actions.mort({ id });
+    modifier(`${m.nomDe(h)} prend un crâne`, () => m.tourHorsCombat(h));
+  },
+  mort({ id }) {
+    const h = H(id);
+    ouvrir(
+      `${m.nomDe(h)} : mort`,
+      html`<p>Un héros présent dans la même pièce peut récupérer son sac${h.or ? ` et ses ${h.or} PO` : ""}.</p>${choixHeros(vivants(h), "mourir", { id }, () => "récupère tout")}${bouton("Personne, un monstre s’en empare", "mourir", { id, perdu: true }, { classe: "large" })}${bouton("Décider plus tard", "mourir", { id }, { classe: "large" })}`,
+    );
+  },
+  mourir({ id, vers, perdu }) {
+    const h = H(id);
+    modifier(`${m.nomDe(h)} est mort`, () => m.mourir(etat, h, vers ? H(vers) : null, perdu));
+  },
+  mortEnVille({ id }) {
+    const h = H(id);
+    ouvrir(
+      `${m.nomDe(h)} est mort`,
+      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage de la même classe", "remplacer", { id }, { classe: "principal large" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
+    );
+  },
+  remplacer({ id }) {
+    const h = H(id);
+    modifier("Un nouveau héros rejoint le groupe", () => m.remplacer(etat, h));
+  },
+  gracier({ id }) {
+    const h = H(id);
+    modifier(`${m.nomDe(h)} revient à la vie`, () => m.reposer(h));
+  },
+  etats({ id }) {
+    const h = H(id);
+    ouvrir(
+      `${m.nomDe(h)} : états`,
+      html`<ul class="liste">
+        <li><div><b>Venin</b><small>Ne se déplace plus, peut agir. Prend fin au bout de son prochain tour.</small></div>${bouton(h.venin ? "Retirer" : "Ajouter", "etat", { id, e: "venin" }, { appuye: h.venin })}</li>
+        <li><div><b>Immobilisé</b><small>Pris dans des lianes. Lui ou un héros adjacent dépense une action pour le libérer.</small></div>${bouton(h.immobilise ? "Retirer" : "Ajouter", "etat", { id, e: "immobilise" }, { appuye: h.immobilise })}</li>
+        <li><div><b>Rejetons : ${h.rejetons}</b><small>1 PV perdu par rejeton à la fin de son tour, sans défense.</small></div><span class="actions">${bouton(icone("moins"), "rejetons", { id, d: -1 }, { classe: "pas", off: !h.rejetons, nom: "Retirer un rejeton" })}${bouton(icone("plus"), "rejetons", { id, d: 1 }, { classe: "pas", off: h.rejetons > 8, nom: "Ajouter un rejeton" })}</span></li>
+      </ul>${h.rejetons ? bouton(`Fin de son tour : perdre ${h.rejetons} PV`, "pv", { id, d: -h.rejetons }, { classe: "principal large" }) : ""}`,
+    );
+  },
+  etat({ id, e }) {
+    const h = H(id);
+    const nom = { venin: "venin", immobilise: "immobilisé" }[e];
+    modifier(`${m.nomDe(h)} : ${nom}${h[e] ? " retiré" : ""}`, () => (h[e] = !h[e]));
+  },
+  rejetons({ id, d }) {
+    const h = H(id);
+    modifier(`${m.nomDe(h)} : rejetons ×${h.rejetons + d}`, () => (h.rejetons += d));
+    actions.etats({ id });
+  },
+
+  /* Talents, reliques, sorts */
+  talent({ id, k }) {
+    const h = H(id);
+    modifier(`${h.utilises.includes(k) ? "Rétabli" : "Utilisé"} : ${m.talent(h, k).nom}`, () => (h.utilises = m.basculer(h.utilises, k)));
+  },
+  relique({ id }) {
+    const h = H(id);
+    modifier(h.reliqueUtilisee ? "Relique rétablie" : "Relique utilisée", () => (h.reliqueUtilisee = !h.reliqueUtilisee));
+  },
+  mission({ id }) {
+    const h = H(id);
+    modifier(h.mission ? "Objectif retiré" : "Objectif rempli", () => (h.mission = !h.mission));
+  },
+  sort({ id, s }) {
+    const h = H(id);
+    const x = SORTS[s];
+    if (x.soin && !h.lances.includes(s))
+      return ouvrir(
+        x.nom,
+        html`<p>${x.texte} Qui est soigné ?</p>${choixHeros(
+          vivants().filter((c) => c.pv < m.pvMax(c) && (c.pv > 0 || c === h || etat.mode !== "standard")),
+          "soigner", { id, s }, (c) => `${c.pv} → ${Math.min(c.pv + x.soin, m.pvMax(c))} PV`,
+        )}${bouton("Lancer sans changer les PV", "lancer", { id, s }, { classe: "large" })}`,
+      );
+    actions.lancer({ id, s });
+  },
+  lancer({ id, s }) {
+    const h = H(id);
+    modifier(`${h.lances.includes(s) ? "Récupéré" : "Lancé"} : ${SORTS[s].nom}`, () => (h.lances = m.basculer(h.lances, s)));
+  },
+  soigner({ id, s, vers }) {
+    const [h, cible] = [H(id), H(vers)];
+    modifier(`${SORTS[s].nom} sur ${m.nomDe(cible)}`, () => {
+      h.lances.push(s);
+      m.changerPv(cible, SORTS[s].soin);
+    });
+  },
+  apprendre({ id, k }) {
+    const h = H(id);
+    const t = m.talent(h, k);
+    const prix = m.cout(h);
+    confirmer(t.nom, `${t.effet} Coûte ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}. Un seul apprentissage par héros entre deux quêtes.`, "Apprendre", "apprendreOui", { id, k });
+  },
+  apprendreOui({ id, k }) {
+    const h = H(id);
+    modifier(`Appris : ${m.talent(h, k).nom}`, () => m.apprendre(etat, h, k));
+  },
+  preparer({ id, k }) {
+    const h = H(id);
+    const essai = structuredClone(h);
+    if (!m.preparer(etat, essai, k))
+      return ouvrir("Maîtrise", html`<p>Un talent de rang III demande un rang I ou II préparé dans la même voie. Change d’abord ta maîtrise ou son prérequis.</p>`);
+    modifier(`${h.prepares.includes(k) ? "Retiré" : "Préparé"} : ${m.talent(h, k).nom}`, () => m.preparer(etat, h, k));
+  },
+
+  /* Sac et or */
+  equiper({ id, o }) {
+    const h = H(id);
+    const objet = h.sac.find((x) => x.id === o);
+    modifier(`${objet.equipe ? "Retiré" : "Équipé"} : ${m.infos(objet).nom}`, () => m.equiper(h, o));
+  },
+  utiliserObjet({ id, o }) {
+    const objet = H(id).sac.find((x) => x.id === o);
+    modifier(`${objet.utilise ? "Rétabli" : "Utilisé"} : ${m.infos(objet).nom}`, () => (objet.utilise = !objet.utilise));
+  },
+  objet({ id, o }) {
+    const h = H(id);
+    const x = m.infos(h.sac.find((y) => y.id === o));
+    const autres = m.groupe(etat).filter((y) => y !== h && y.etat !== "mort");
+    ouvrir(
+      x.nom,
+      html`<p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ") || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
+        x.valeur ? bouton(`Vendre pour ${x.valeur} PO`, "vendre", { id, o }, { classe: "large" }) : ""
+      }${bouton("Jeter ou perdre", "jeter", { id, o }, { classe: "large danger" })}`,
+    );
+  },
+  donner({ id, o, vers }) {
+    const [h, v] = [H(id), H(vers)];
+    const nom = m.infos(h.sac.find((x) => x.id === o)).nom;
+    modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.donner(h, v, o));
+  },
+  vendre({ id, o }) {
+    modifier("Objet vendu", () => m.vendre(H(id), o));
+  },
+  jeter({ id, o }) {
+    modifier("Objet retiré du sac", () => m.retirerObjet(H(id), o));
+  },
+  boire({ id, o, vers = id }) {
+    const h = H(id);
+    const x = m.infos(h.sac.find((y) => y.id === o));
+    const gain = (max) => html`<div class="des-rouges">${Array.from({ length: max }, (_, i) => bouton(i + 1, "boireOui", { id, o, vers, soin: i + 1 }))}</div>`;
+    if (x.effet === "de-rouge") return ouvrir(x.nom, html`<p>Lance un dé rouge. Résultat :</p>${gain(6)}`);
+    if (x.effet === "sagesse") {
+      if (h.sagesse) return ouvrir(x.nom, html`<p>${m.nomDe(h)} a déjà bu une potion de sagesse pendant cette quête.</p>`);
+      const choix = [
+        ...h.lances.map((s) => [SORTS[s].nom, { sort: s }]),
+        ...h.utilises.map((k) => [m.talent(h, k).nom, { talent: k }]),
+      ];
+      return ouvrir(x.nom, choix.length ? html`<p>Que récupère ${m.nomDe(h)} ?</p>${choix.map(([t, recupere]) => bouton(t, "boireOui", { id, o, recupere }, { classe: "large" }))}` : html`<p>Aucun sort ni talent à récupérer.</p>`);
+    }
+    if (!x.ref) return ouvrir(x.nom, html`<p>${x.texte || "Applique l’effet de la carte."}</p><p>PV rendus, s’il y en a :</p>${gain(8)}${bouton("Boire, sans soin", "boireOui", { id, o }, { classe: "large" })}`);
+    confirmer(x.nom, x.texte, "Boire", "boireOui", { id, o });
+  },
+  boireOui({ id, o, vers = id, soin, recupere }) {
+    const h = H(id);
+    const nom = m.infos(h.sac.find((x) => x.id === o)).nom;
+    modifier(`Bu : ${nom}`, () => m.boire(h, o, { soin, recupere, cible: H(vers) }));
+  },
+  trouvaille({ id }) {
+    ouvrir(
+      "Trouvaille",
+      html`<label>Nom de la carte<input id="recherche" type="search" autocomplete="off" maxlength="80" data-input="recherche" placeholder="Ex. Bouclier, potion, artefact" /></label><p class="aide">Les artefacts apparaissent quand tu tapes leur nom, pour ne rien dévoiler.</p><div id="resultats" data-id="${id}"></div>`,
+    );
+    chercher();
+  },
+  ramasser({ id, ref }) {
+    modifier(`Au sac : ${OBJETS[ref].nom}`, () => m.ajouterObjet(etat, H(id), { ref }));
+  },
+  objetLibre({ id, nom }) {
+    ouvrir(
+      "Objet libre",
+      html`<form data-submit="objetLibre" data-id="${id}"><label>Nom<input id="o-nom" name="nom" maxlength="80" required value="${nom}" /></label><label>Type<select id="o-type" name="type"><option value="autre">Objet ou artefact</option><option value="protection">Protection</option><option value="arme">Arme</option><option value="potion">Potion</option></select></label><div class="deux">${champ("atq", 0, { libelle: "Dés de l’arme", max: 9, id: "o-atq" })}${champ("bonusAtq", 0, { libelle: "Bonus d’attaque", max: 9, id: "o-bonus" })}${champ("def", 0, { libelle: "Bonus de défense", max: 9, id: "o-def" })}${champ("pvMax", 0, { libelle: "Bonus de PV max", max: 9, id: "o-pv" })}</div><label class="case"><input id="o-dist" type="checkbox" name="distance" />Arme à distance</label><label>Effet<textarea id="o-texte" name="texte" rows="2" maxlength="300"></textarea></label><button class="principal large">Ajouter au sac</button></form>`,
+    );
+  },
+  or({ id }) {
+    const h = H(id);
+    const autres = vivants(h);
+    ouvrir(
+      `${m.nomDe(h)} : bourse`,
+      html`<form data-submit="or" data-id="${id}"><p>${h.or} PO dans la bourse.</p>${champ("montant", "", { libelle: "Montant", min: 1, max: 99999, id: "or-montant" })}<div class="deux"><button class="principal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
+    );
+  },
+  acheter({ id, ref }) {
+    const x = OBJETS[ref];
+    ouvrir(
+      x.nom,
+      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<button class="principal large">Acheter pour ${m.nomDe(H(id))}</button></form>`,
+    );
+  },
+
+  /* Quêtes */
+  depart() {
+    if (etat.quete) return;
+    const prochaine = m.prochaineQuete(etat);
+    // Titre montré seulement pour la prochaine quête et celles déjà jouées.
+    const jouees = new Set(etat.journal.map((l) => l.ref));
+    const nom = (ref, q) => `${q.n}${jouees.has(ref) || ref === prochaine ? ". " + q.titre : ""}${m.reussie(etat, ref) ? " ✓" : ""}`;
+    const libres = [...new Set(etat.journal.filter((l) => !QUETES[l.ref]).map((l) => l.titre))];
+    ouvrir(
+      "Partir en quête",
+      html`<form data-submit="depart"><label>Quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === prochaine ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${prochaine ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${prochaine ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend>${m.groupe(etat).map((h) => html`<label class="case"><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${m.nomDe(h)}<small>${h.etat === "mort" ? "mort" : `${h.pv}/${m.pvMax(h)} PV`}</small></label>`)}</fieldset><p class="erreur" id="erreur"></p><button class="principal large">Commencer</button></form>`,
+    );
+  },
+  bilan() {
+    const engages = m.groupe(etat).filter((h) => m.enQuete(etat, h));
+    const suite = QUETES[etat.quete.ref]?.suite;
+    ouvrir(
+      "Bilan de quête",
+      html`<form data-submit="bilan" data-change="bilan"><div class="onglets"><label><input id="b-oui" type="radio" name="res" value="1"${engages.some((h) => h.etat === "ok") ? html` checked` : ""} />Victoire</label><label><input id="b-non" type="radio" name="res" value=""${engages.some((h) => h.etat === "ok") ? "" : html` checked`} />Échec</label></div><ul class="liste">${engages.map((h) => html`<li><label class="case"><input id="b-v-${h.id}" type="checkbox" name="v-${h.id}"${h.etat === "mort" ? "" : html` checked`} /><span>${m.nomDe(h)}<small id="b-x-${h.id}"></small></span></label><label class="gain">Or gagné<input id="b-o-${h.id}" name="o-${h.id}" type="number" inputmode="numeric" min="0" max="99999" value="0" /></label></li>`)}</ul><p class="aide">Décoche un héros mort. N’indique que l’or pas encore ajouté à sa bourse. ${suite ? "Après une victoire, la suite s’enchaîne sans repos." : "Les survivants récupèrent PV, Esprit, sorts et talents."}</p><p class="erreur" id="erreur"></p><button class="principal large">Valider le bilan</button></form>`,
+    );
+    majBilan();
+  },
+  halte() {
+    modifier("Le groupe fait halte", () => {
+      etat.enchaine = null;
+      m.groupe(etat).filter((h) => h.etat !== "mort").forEach(m.reposer);
+    });
+  },
+  repos() {
+    modifier("Le groupe a récupéré", () => m.groupe(etat).filter((h) => h.etat !== "mort").forEach(m.reposer));
+  },
+
+  /* Groupe et fiche */
+  composer() {
+    const places = Object.keys(CLASSES).map((c) => [c, m.groupe(etat).find((h) => h.classe === c) || etat.heros.findLast((h) => h.classe === c && h.etat !== "mort")]);
+    ouvrir(
+      "Le groupe",
+      html`<form data-submit="composer"><p>Jusqu’à quatre héros, une seule fois chaque classe.</p>${places.map(([c, h]) => html`<label class="case"><input id="g-${c}" type="checkbox" name="classes" value="${c}"${h && etat.groupe.includes(h.id) ? html` checked` : ""} />${h ? m.nomDe(h) : CLASSES[c].nom}<small>${h ? `${CLASSES[c].nom}, niveau ${m.niveau(h)}` : "nouveau, valeurs à recopier de sa carte"}</small></label>`)}<p class="erreur" id="erreur"></p><button class="principal large">Valider le groupe</button></form>`,
+    );
+  },
+  modifier({ id }) {
+    const h = H(id);
+    const s = h.stats;
+    ouvrir(
+      "Modifier la fiche",
+      html`<form data-submit="fiche" data-id="${id}"><label>Nom<input id="f-nom" name="nom" maxlength="24" value="${h.nom}" placeholder="${CLASSES[h.classe].nom}" autocomplete="off" /></label><div class="deux">${champ("or", h.or, { libelle: "Or", max: 999999, id: "f-or" })}${champ("xp", h.xp, { libelle: "XP à dépenser", max: 9999, id: "f-xp" })}</div>${s ? champsStats(s) : ""}<label>Notes<textarea id="f-notes" name="notes" rows="3" maxlength="3000">${h.notes}</textarea></label><button class="principal large">Enregistrer</button></form><h3>Portrait</h3><div class="deux">${bouton("Choisir une photo", "photo", { classe: h.classe })}${bouton("Portrait d’origine", "photoOrigine", { classe: h.classe }, { off: !photo(h.classe) })}</div>`,
+    );
+  },
+  photo({ classe }) {
+    $("photo").dataset.classe = classe;
+    $("photo").click();
+  },
+  photoOrigine({ classe }) {
+    poserPhoto(classe, null);
+    fermer();
+    afficher();
+  },
+
+  /* Carnet */
+  mode({ v }) {
+    if (v !== etat.mode) modifier(`Mode ${MODES[v].nom}`, () => (etat.mode = v));
+  },
+  regles() {
+    ouvrir(
+      "Règles de progression",
+      html`<p><b>Expérience.</b> Chaque héros survivant gagne 1 XP à sa première victoire sur une quête. Rejouer ou échouer ne rapporte rien.</p><p><b>Apprendre.</b> Un talent par héros entre deux quêtes : 1 XP au rang I, 3 au rang II, 5 au rang III. Ensuite, 3 XP et 50 PO par talent.</p><p><b>Préparer.</b> Un talent par rang, à changer librement en ville. Le rang III demande un rang I ou II de la même voie.</p><p><b>Utiliser.</b> Une fois par quête, sans dépenser d’action. Un seul talent ou relique par attaque, déplacement ou piège, pour tout le groupe. Un dé ne se relance jamais deux fois.</p><p><b>Dés ratés.</b> En attaque, tout dé sans crâne. En défense, tout dé sans bouclier blanc.</p><p><b>Avec l’iPad.</b> Applique les talents avant d’entrer le résultat dans l’application. Les jets de Zargon ne changent jamais.</p>`,
+    );
+  },
+  nouvelle() {
+    confirmer("Nouvelle campagne", "Tous les héros, l’or et le carnet repartent de zéro. Exporte une copie avant si tu veux garder celle-ci.", "Tout recommencer", "nouvelleOui");
+  },
+  nouvelleOui() {
+    modifier("Nouvelle campagne", () => (etat = m.nouvelEtat()));
+    aller({ vue: "table" });
+  },
+  exporter: exporterCampagne,
+  async copier() {
+    try {
+      await navigator.clipboard.writeText(texteExport());
+      noterExport();
+      bulle("Sauvegarde copiée");
+    } catch {
+      $("copie").focus();
+      $("copie").select();
+    }
+  },
+  importer() {
+    $("fichier").click();
+  },
+  importerOui() {
+    const { suivant, portraits } = enAttente;
+    modifier("Campagne importée", () => (etat = suivant));
+    for (const c of Object.keys(CLASSES)) if (photoValide(portraits?.[c])) poserPhoto(c, portraits[c]);
+    aller({ vue: "table", h: etat.groupe[0] });
+  },
+  majApp: () => attente?.postMessage("activer"),
+};
+
+const champsStats = (s = { pv: "", esprit: "", atq: "", def: 2, dep: 2 }) =>
+  html`<div class="deux">${champ("s-pv", s.pv, { libelle: "Points de Corps", min: 1, max: 20 })}${champ("s-esprit", s.esprit, { libelle: "Points d’Esprit", max: 20 })}${champ("s-atq", s.atq, { libelle: "Dés d’attaque", min: 1, max: 9 })}${champ("s-def", s.def, { libelle: "Dés de défense", max: 9 })}${champ("s-dep", s.dep, { libelle: "Dés de déplacement", min: 1, max: 4 })}</div>`;
+const lireStats = (f) => Object.fromEntries(["pv", "esprit", "atq", "def", "dep"].map((c) => [c, +f.get("s-" + c)]));
+
+/* ---------- Formulaires ---------- */
+
+const erreur = (t) => ($("erreur").textContent = t);
+
+const formulaires = {
+  depart(f) {
+    const ref = f.get("ref") || (f.get("titre").trim() && m.refDeTitre(f.get("titre")));
+    const equipe = f.getAll("equipe");
+    if (!ref || ref === "libre:") return erreur("Donne un titre à la quête.");
+    if (!equipe.length) return erreur("Choisis au moins un héros.");
+    modifier("Quête commencée", () => m.commencer(etat, ref, f.get("titre").trim(), equipe));
+    aller({ vue: "table" });
+  },
+  bilan(f) {
+    const victoire = !!f.get("res");
+    const lignes = etat.quete.equipe.map((id) => ({ id, vivant: f.has("v-" + id), or: +f.get("o-" + id) || 0 }));
+    if (victoire && !lignes.some((l) => l.vivant)) return erreur("Une victoire demande au moins un survivant.");
+    modifier(victoire ? "Victoire inscrite au carnet" : "Échec inscrit au carnet", () => {
+      // Un héros mort mais coché est gracié (règle maison).
+      for (const l of lignes) if (l.vivant && H(l.id).etat === "mort") m.reposer(H(l.id));
+      m.terminer(etat, victoire, lignes);
+    });
+    aller({ vue: victoire ? "table" : "lieu" });
+  },
+  acheter(f, { id, ref }) {
+    const h = H(id);
+    const prix = +f.get("prix");
+    if (prix > h.or) return bulle(`Il manque ${prix - h.or} PO`);
+    modifier(`Acheté : ${OBJETS[ref].nom}`, () => m.acheter(etat, h, ref, prix));
+  },
+  or(f, { id }, choix) {
+    const h = H(id);
+    const n = +f.get("montant");
+    if (choix === "plus") modifier(`+${n} PO`, () => (h.or += n));
+    else if (n > h.or) bulle(`${m.nomDe(h)} n’a que ${h.or} PO`);
+    else if (choix === "moins") modifier(`−${n} PO`, () => (h.or -= n));
+    else modifier(`${m.nomDe(H(choix))} reçoit ${n} PO`, () => m.donnerOr(h, H(choix), n));
+  },
+  objetLibre(f, { id }) {
+    const type = f.get("type");
+    const o = { nom: f.get("nom").trim(), type, texte: f.get("texte").trim() };
+    if (!o.nom) return;
+    if (type !== "potion")
+      for (const c of ["atq", "bonusAtq", "def", "pvMax"]) if (+f.get(c)) o[c] = +f.get(c);
+    if (type === "arme") {
+      o.emplacement = "main";
+      o.atq ||= 1;
+      if (f.has("distance")) o.distance = true;
+    } else delete o.atq;
+    modifier(`Au sac : ${o.nom}`, () => m.ajouterObjet(etat, H(id), o));
+  },
+  fiche(f, { id }) {
+    const h = H(id);
+    modifier("Fiche enregistrée", () => {
+      h.nom = f.get("nom").trim();
+      h.or = +f.get("or");
+      h.xp = +f.get("xp");
+      h.notes = f.get("notes");
+      if (h.stats) {
+        h.stats = lireStats(f);
+        m.changerPv(h, 0);
+        m.changerEsprit(h, 0);
+      }
+    });
+  },
+  composer(f) {
+    const classes = f.getAll("classes");
+    if (!classes.length || classes.length > m.MAX_GROUPE) return erreur(`Choisis entre 1 et ${m.MAX_GROUPE} héros.`);
+    const neuf = classes.find((c) => !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
+    if (neuf) {
+      aCreer = classes;
+      return ouvrir(
+        CLASSES[neuf].nom,
+        html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="principal large">Créer le ${CLASSES[neuf].nom}</button></form>`,
+      );
+    }
+    modifier("Groupe modifié", () => composerGroupe(classes));
+  },
+  creer(f, { classe }) {
+    const classes = aCreer;
+    const autre = classes.find((c) => c !== classe && !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
+    modifier(`${CLASSES[classe].nom} créé`, () => {
+      m.creerHeros(etat, classe, lireStats(f));
+      if (!autre) composerGroupe(classes);
+    });
+    if (autre) actions.composer();
+  },
+};
+let aCreer = [];
+function composerGroupe(classes) {
+  m.composer(
+    etat,
+    classes.map((c) => {
+      const h =
+        m.groupe(etat).find((x) => x.classe === c) ||
+        etat.heros.findLast((x) => x.classe === c && x.etat !== "mort") ||
+        m.creerHeros(etat, c);
+      return h.id;
+    }),
+  );
+}
+
+function majBilan() {
+  const f = new FormData($("feuille").querySelector("form"));
+  const victoire = !!f.get("res");
+  for (const id of etat.quete.equipe) {
+    const h = H(id);
+    const vivant = f.has("v-" + id);
+    $("b-x-" + id).textContent = !vivant ? "mort, sans gain"
+      : m.gainXp(etat, h, victoire, vivant) ? "+1 XP"
+      : victoire ? "déjà réussie" : "0 XP";
+    $("b-o-" + id).disabled = !vivant;
+  }
+}
+
+const changements = {
+  ecole: (el) => modifier("École de l’Elfe changée", () => (etat.ecoleElfe = el.value)),
+  note(el) {
+    etat.quete.note = el.value;
+    enregistrer();
+  },
+  quete(el) {
+    $("q-libre").hidden = el.value !== "";
+  },
+  bilan: majBilan,
+  recherche: () => chercher(),
+};
+
+function chercher() {
+  const q = $("recherche").value.trim();
+  const plat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
+  const { id } = $("resultats").dataset;
+  const trouves = Object.entries(OBJETS).filter(([, x]) => (x.prix || q.length >= 3) && plat(x.nom).includes(plat(q)));
+  $("resultats").innerHTML = html`${q ? bouton(html`${icone("plus")}Créer « ${q} »`, "objetLibre", { id, nom: q }, { classe: "large" }) : ""}<ul class="liste">${trouves.map(([ref, x]) => html`<li><div><b>${x.nom}</b><small>${vues.detailObjet(x)}</small></div>${bouton("Prendre", "ramasser", { id, ref }, { nom: `Prendre ${x.nom}` })}</li>`)}</ul>`;
+}
+
+/* ---------- Import, export, photos ---------- */
+
+const texteExport = () =>
+  JSON.stringify({ ...etat, exporte: etat.journal.length, portraits: Object.fromEntries(Object.entries(photos).filter(([, u]) => u)) });
+function noterExport() {
+  etat.exporte = etat.journal.length;
+  enregistrer();
+  fermer();
+  afficher();
+}
+
+async function exporterCampagne() {
+  const texte = texteExport();
+  const d = new Date();
+  const nom = `HeroSheet-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  const fichier = new File([texte], nom, { type: "application/json" });
+  // Sur iPhone, la feuille de partage permet « Enregistrer dans Fichiers ».
+  if (navigator.canShare?.({ files: [fichier] })) {
+    try {
+      await navigator.share({ files: [fichier] });
+      return noterExport();
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(fichier);
+  ouvrir(
+    "Exporter une copie",
+    html`<p>Télécharge le fichier, ou copie le texte dans une note.</p><a class="bouton principal large" href="${url}" download="${nom}">Télécharger ${nom}</a>${bouton("Copier le texte", "copier", {}, { classe: "large" })}<textarea id="copie" rows="4" readonly aria-label="Texte de la sauvegarde">${texte}</textarea>`,
+  );
+  $("feuille").querySelector("a").addEventListener("click", () => setTimeout(noterExport, 300));
+  $("feuille").addEventListener("close", () => setTimeout(() => URL.revokeObjectURL(url), 30000), { once: true });
+}
+
+let enAttente = null;
+$("fichier").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const brut = JSON.parse(await f.text());
+    enAttente = { suivant: m.charger(brut), portraits: brut.portraits };
+    const n = enAttente.suivant.journal.length;
+    confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle.`, "Importer", "importerOui");
+  } catch {
+    ouvrir("Import impossible", html`<p>Ce fichier n’est pas une sauvegarde lisible. Ta campagne actuelle n’a pas bougé.</p>`);
+  }
+});
+
+$("photo").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  const { classe } = e.target.dataset;
+  e.target.value = "";
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const cote = Math.min(img.naturalWidth, img.naturalHeight);
+    const toile = document.createElement("canvas");
+    toile.width = toile.height = 420;
+    toile.getContext("2d").drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, 420, 420);
+    if (!poserPhoto(classe, toile.toDataURL("image/jpeg", 0.85))) throw new Error("stockage");
+    fermer();
+    afficher();
+    bulle("Portrait enregistré");
+  } catch {
+    bulle("Image illisible ou stockage plein");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+
+/* ---------- Événements ---------- */
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-action]");
+  if (b && !b.disabled) actions[b.dataset.action](JSON.parse(b.dataset.args));
+  else if (e.target === $("feuille")) fermer(); // toucher le fond ferme la feuille
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const { submit, ...donnees } = e.target.dataset;
+  formulaires[submit]?.(new FormData(e.target), donnees, e.submitter?.value);
+});
+document.addEventListener("change", (e) => {
+  const el = e.target.closest("[data-change]");
+  if (el) changements[el.dataset.change](e.target);
+});
+document.addEventListener("input", (e) => {
+  if (e.target.dataset.input) changements[e.target.dataset.input](e.target);
+});
+
+// Balayage horizontal sur la fiche : héros suivant ou précédent.
+let depart = null;
+document.addEventListener("touchstart", (e) => {
+  depart = e.touches.length === 1 && ui.vue === "heros" && !$("feuille").open ? e.touches[0] : null;
+}, { passive: true });
+document.addEventListener("touchend", (e) => {
+  if (!depart) return;
+  const x = e.changedTouches[0].clientX - depart.clientX;
+  const y = e.changedTouches[0].clientY - depart.clientY;
+  depart = null;
+  if (Math.abs(x) < 70 || Math.abs(x) < 2.5 * Math.abs(y)) return;
+  const n = etat.groupe.length;
+  actions.heros({ id: etat.groupe[(etat.groupe.indexOf(ui.h) + (x < 0 ? 1 : n - 1)) % n] });
+});
+
+/* ---------- Démarrage ---------- */
+
+let reseau = "";
+let attente = null;
+function direReseau(t) {
+  reseau = t;
+  if ($("reseau")) $("reseau").textContent = t;
+}
+async function horsLigne() {
+  try {
+    const sw = navigator.serviceWorker;
+    const reg = await sw.register("./sw.js");
+    const proposer = (w) => {
+      attente = w;
+      $("bulle").innerHTML = html`<span>Nouvelle version prête</span>${bouton("Mettre à jour", "majApp")}`;
+    };
+    if (reg.waiting && sw.controller) proposer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w.addEventListener("statechange", () => w.state === "installed" && sw.controller && proposer(w));
+    });
+    // La page se recharge seulement après « Mettre à jour », jamais en pleine saisie.
+    sw.addEventListener("controllerchange", () => attente && location.reload());
+    await sw.ready;
+    direReseau("Prêt hors ligne.");
+  } catch {
+    direReseau("Hors ligne indisponible ici.");
+  }
+}
+
+afficher();
+if (illisible) ouvrir("Sauvegarde illisible", html`<p>La campagne enregistrée n’a pas pu être relue. Une copie est gardée sur cet appareil et une campagne vierge est affichée. Importe ta dernière copie depuis le Carnet.</p>`);
+navigator.storage?.persist?.().catch(() => {});
+if ("serviceWorker" in navigator) horsLigne();
+else direReseau("Hors ligne indisponible ici.");
