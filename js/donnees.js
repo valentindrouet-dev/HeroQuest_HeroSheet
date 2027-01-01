@@ -7,25 +7,21 @@ export const CLASSES = {
     nom: "Barbare",
     stats: { pv: 8, esprit: 2, atq: 1, def: 2, dep: 2 },
     depart: ["epee-large"],
-    image: true,
   },
   nain: {
     nom: "Nain",
     stats: { pv: 7, esprit: 3, atq: 1, def: 2, dep: 2 },
     depart: ["epee-courte"],
-    image: true,
   },
   elfe: {
     nom: "Elfe",
     stats: { pv: 6, esprit: 4, atq: 1, def: 2, dep: 2 },
     depart: ["epee-courte"],
-    image: true,
   },
   enchanteur: {
     nom: "Enchanteur",
     stats: { pv: 4, esprit: 6, atq: 1, def: 2, dep: 2 },
     depart: ["dague"],
-    image: true,
   },
   // Delthrak : le livret ne donne pas leurs valeurs, elles sont sur les cartes.
   // stats: null → l'app demande de les recopier à la création.

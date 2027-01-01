@@ -212,17 +212,10 @@ dialog::backdrop { background: #120806b8; }
 .c-berserker { background: #5a2c5b; }
 .c-explorateur { background: #4d571b; }
 
-.portrait { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 35%, #ffedc4, #c99a58); color: var(--doux); }
-.portrait img { position: absolute; width: 190%; max-width: none; left: -45%; top: -6%; mix-blend-mode: multiply; }
-.portrait.photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; mix-blend-mode: normal; }
-/* Cadrage des scènes du pack HQEE : le visage reste visible dans tous les formats. */
-.portrait.scene img { object-position: 50% 15%; }
-.portrait.s-nain img { object-position: 42% 14%; }
-.portrait.s-elfe img { object-position: 27% 5%; }
-.portrait.s-enchanteur img { object-position: 64% 22%; }
-/* Portraits officiels : déjà cadrés pour chaque emplacement. */
-.portrait.officiel img { object-position: 50% 0; }
-.portrait .ic { width: 46%; height: 46%; stroke-width: 1.4; }
+/* Portraits du jeu : déjà cadrés pour chaque emplacement. */
+.portrait { position: relative; display: block; overflow: hidden; background: radial-gradient(circle at 50% 35%, #ffedc4, #c99a58); }
+.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.portrait.photo img { object-position: 50% 15%; }
 .vignette { width: 48px; height: 48px; flex: none; object-fit: cover; border: 3px double #925628; border-radius: 3px; }
 
 /* Table */
@@ -231,7 +224,6 @@ dialog::backdrop { background: #120806b8; }
 .heros.eteint { filter: saturate(0.25) brightness(0.8); }
 .vers-fiche { display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .vers-fiche .portrait { height: 100%; }
-.vers-fiche .portrait:not(.photo) img { width: 240%; left: -70%; }
 .heros-corps { display: grid; align-content: center; gap: 6px; padding: 8px 9px 8px 12px; }
 .heros h2 { display: block; margin: 0; color: inherit; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #page .heros h2::before { content: none; }
@@ -273,8 +265,6 @@ dialog::backdrop { background: #120806b8; }
 .bande .c-berserker { background: #5a2c5b; }
 .bande .c-explorateur { background: #4d571b; }
 .bande .portrait { width: 100%; height: 44px; }
-.bande .portrait:not(.photo) img { width: 130%; left: -15%; top: -8%; }
-.bande .portrait .ic { width: 26px; height: 26px; }
 .bande small { padding: 3px 0; color: #fff3d6; font-weight: 700; font-size: 14px; line-height: 1.25; }
 
 /* La figurine se fond dans le parchemin, une photo s'estompe sur ses bords. */
@@ -282,15 +272,10 @@ dialog::backdrop { background: #120806b8; }
 .banniere > div { position: relative; width: 60%; padding-left: 4px; }
 .banniere small { font-weight: 700; color: var(--vin); }
 .banniere h1 { margin: 3px 0 2px; overflow-wrap: anywhere; }
-.banniere .portrait { position: absolute; right: 0; bottom: 0; width: 46%; max-width: 190px; height: 100%; background: none; mix-blend-mode: multiply; pointer-events: none; }
-.banniere .portrait:not(.photo) img { width: 136%; left: -18%; top: -4%; }
-.banniere .portrait.photo { mix-blend-mode: normal; width: 118px; }
-.banniere .portrait.photo img { mask-image: radial-gradient(ellipse closest-side, #000 75%, transparent); }
-.banniere .portrait.officiel { width: 62%; max-width: none; }
-.banniere .portrait.officiel img { object-fit: contain; object-position: 100% 100%; mask-image: none; }
-.banniere .portrait.scene { width: 65%; max-width: none; }
-.banniere .portrait.scene img { mask-image: linear-gradient(90deg, transparent, #000 47%); }
-.banniere .s-elfe img { mask-image: linear-gradient(90deg, transparent, #000 28%); }
+.banniere .portrait { position: absolute; right: 0; bottom: 0; width: 62%; height: 100%; background: none; pointer-events: none; }
+.banniere .portrait img { object-fit: contain; object-position: 100% 100%; }
+.banniere .photo { width: 118px; }
+.banniere .photo img { object-fit: cover; object-position: 50% 15%; mask-image: radial-gradient(ellipse closest-side, #000 75%, transparent); }
 
 .parchemin, .carte {
   position: relative;

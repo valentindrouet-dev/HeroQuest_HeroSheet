@@ -472,8 +472,8 @@ const actions = {
   importer() {
     $("fichier").click();
   },
-  async sansIllustrations({ pack }) {
-    await illustrations.retirer(pack);
+  async sansIllustrations() {
+    await illustrations.retirer();
     afficher();
     bulle("Illustrations retirées");
   },
@@ -483,7 +483,6 @@ const actions = {
     for (const c of Object.keys(CLASSES)) if (photoValide(portraits?.[c])) poserPhoto(c, portraits[c]);
     aller({ vue: "table", h: etat.groupe[0] });
   },
-  majApp: () => attente?.postMessage("activer"),
 };
 
 const champsStats = (s = { pv: "", esprit: "", atq: "", def: 2, dep: 2 }) =>
@@ -668,9 +667,9 @@ async function exporterCampagne() {
 
 async function importerIllustrations(pack) {
   try {
-    const nom = await illustrations.installer(pack);
+    await illustrations.installer(pack);
     afficher();
-    bulle(nom === "heros" ? "Portraits des héros installés" : "Illustrations installées");
+    bulle("Illustrations installées");
   } catch {
     ouvrir("Illustrations refusées", html`<p>Le fichier est incomplet, ou ce navigateur refuse de le garder. Rien n’a changé.</p>`);
   }
@@ -755,26 +754,26 @@ document.addEventListener("touchend", (e) => {
 /* ---------- Démarrage ---------- */
 
 let reseau = "";
-let attente = null;
 function direReseau(t) {
   reseau = t;
   if ($("reseau")) $("reseau").textContent = t;
 }
+// Mise à jour automatique : au lancement si rien n'a encore été touché, sinon quand l'app passe en arrière-plan.
 async function horsLigne() {
   try {
     const sw = navigator.serviceWorker;
-    const reg = await sw.register("./sw.js");
-    const proposer = (w) => {
-      attente = w;
-      $("bulle").innerHTML = html`<span>Nouvelle version prête</span>${bouton("Mettre à jour", "majApp")}`;
-    };
-    if (reg.waiting && sw.controller) proposer(reg.waiting);
-    reg.addEventListener("updatefound", () => {
-      const w = reg.installing;
-      w.addEventListener("statechange", () => w.state === "installed" && sw.controller && proposer(w));
+    const dejaLa = !!sw.controller;
+    let touche = false;
+    let nouvelle = false;
+    const saisie = () => $("feuille").open || document.activeElement?.matches("input, textarea");
+    const recharger = () => nouvelle && !saisie() && location.reload();
+    addEventListener("pointerdown", () => (touche = true), { once: true, capture: true });
+    sw.addEventListener("controllerchange", () => {
+      nouvelle = dejaLa;
+      if (!touche) recharger();
     });
-    // La page se recharge seulement après « Mettre à jour », jamais en pleine saisie.
-    sw.addEventListener("controllerchange", () => attente && location.reload());
+    const reg = await sw.register("./sw.js");
+    document.addEventListener("visibilitychange", () => (document.hidden ? recharger() : reg.update().catch(() => {})));
     await sw.ready;
     direReseau("Prêt hors ligne.");
   } catch {

@@ -2,7 +2,7 @@
 
 Fiches de héros et carnet de campagne en français, pour jouer à HeroQuest avec un iPhone posé à côté du plateau. Un seul téléphone suit tout le groupe. L’application officielle sur iPad garde le rôle de Zargon ; les deux ne communiquent pas.
 
-Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Aucune carte ni illustration officielle dans ce dépôt.
+Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) viennent des livrets du jeu et appartiennent à Hasbro.
 
 ## Ce que fait l’app
 
@@ -37,7 +37,7 @@ npm test
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/vues.js` | Écrans |
-| `js/illustrations.js` | Packs d’images importés par le joueur (portraits des héros, pack HQEE), gardés sur l’appareil |
+| `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 

@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "c314ddf3f7f4";
+const VERSION = "aa80801b2ac2";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -16,10 +16,24 @@ const FICHIERS = [
   "./assets/180.png",
   "./assets/192.png",
   "./assets/512.png",
-  "./assets/barbare.webp",
-  "./assets/elfe.webp",
-  "./assets/enchanteur.webp",
-  "./assets/nain.webp",
+  "./assets/heros/barbare-buste.webp",
+  "./assets/heros/barbare-scene.webp",
+  "./assets/heros/barbare-visage.webp",
+  "./assets/heros/berserker-buste.webp",
+  "./assets/heros/berserker-scene.webp",
+  "./assets/heros/berserker-visage.webp",
+  "./assets/heros/elfe-buste.webp",
+  "./assets/heros/elfe-scene.webp",
+  "./assets/heros/elfe-visage.webp",
+  "./assets/heros/enchanteur-buste.webp",
+  "./assets/heros/enchanteur-scene.webp",
+  "./assets/heros/enchanteur-visage.webp",
+  "./assets/heros/explorateur-buste.webp",
+  "./assets/heros/explorateur-scene.webp",
+  "./assets/heros/explorateur-visage.webp",
+  "./assets/heros/nain-buste.webp",
+  "./assets/heros/nain-scene.webp",
+  "./assets/heros/nain-visage.webp",
   "./assets/polices/aspre-400.woff2",
   "./assets/polices/aspre-500.woff2",
   "./assets/polices/aspre-700.woff2",
@@ -29,9 +43,15 @@ const FICHIERS = [
 const PREFIXE = "herosheet-" + self.registration.scope + "-";
 const CACHE = PREFIXE + VERSION;
 
+// La nouvelle version prend la main dès qu'elle est complète ; la page choisit quand se recharger (js/app.js).
 self.addEventListener("install", (e) =>
-  // no-cache : évite de mettre en cache une ancienne copie gardée par le navigateur.
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "no-cache" }))))),
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      // no-cache : évite de mettre en cache une ancienne copie gardée par le navigateur.
+      .then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "no-cache" }))))
+      .then(() => self.skipWaiting()),
+  ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
@@ -41,8 +61,6 @@ self.addEventListener("activate", (e) =>
       .then(() => self.clients.claim()),
   ),
 );
-// La nouvelle version attend l'accord du joueur (bouton « Mettre à jour »).
-self.addEventListener("message", (e) => e.data === "activer" && self.skipWaiting());
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(
