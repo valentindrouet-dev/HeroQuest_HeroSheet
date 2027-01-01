@@ -288,6 +288,9 @@ dialog::backdrop { background: #120806a6; }
 .piece { width: 22px; height: 22px; flex: none; }
 .de { width: 30px; height: 30px; flex: none; }
 .hq-des .de { width: 23px; height: 23px; }
+.jet { white-space: nowrap; }
+small:has(.jet) { margin-top: 4px; }
+.jet .de { width: 1.6em; height: 1.6em; margin: -0.3em 0; vertical-align: -0.17em; }
 .ressources { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-evenly; min-height: 38px; padding-inline: 4px; }
 .puce { position: relative; min-width: 44px; min-height: 36px; padding: 0 3px; gap: 5px; border: 0; background: none; font-size: 0.9375rem; white-space: nowrap; }
 .puce::after { content: ""; position: absolute; inset: -4px 0; }

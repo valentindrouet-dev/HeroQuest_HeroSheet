@@ -50,7 +50,7 @@ export const OBJETS = {
   casque: { nom: "Casque", prix: 125, type: "protection", emplacement: "tete", def: 1, sauf: ["enchanteur"] },
   bouclier: { nom: "Bouclier", prix: 150, type: "protection", emplacement: "bras", def: 1, sauf: ["enchanteur"] },
   "cotte-de-mailles": { nom: "Cotte de mailles", prix: 500, type: "protection", emplacement: "corps", def: 1, sauf: ["enchanteur"] },
-  "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, traits: ["1 seul dé de déplacement"], sauf: ["enchanteur"] },
+  "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, sauf: ["enchanteur"] },
   trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Permet de désamorcer les pièges. Le Nain s’en passe." },
 
   // Boutique de l'alchimiste, livret des Jungles de Delthrak.

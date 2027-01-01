@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as m from "../js/etat.js";
 import * as vues from "../js/vues.js";
-import { QUETES } from "../js/donnees.js";
+import { OBJETS, QUETES } from "../js/donnees.js";
 
 const ui = (etat, plus = {}) => ({ h: m.groupe(etat)[0], onglet: "fiche", voie: 0, boutique: "armurerie", photo: () => null, ...plus });
 const table = (etat) => String(vues.table(etat, ui(etat)));
@@ -64,6 +64,18 @@ test("talents : nom et rang sur une ligne, coche verte pour un talent préparé,
   m.preparer(etat, h, 0);
   assert.match(vue(), /class="coche"[^>]*aria-pressed="false"/);
   assert.doesNotMatch(vue(), /Parcours conseillé|Entraînement fait|Préparer</);
+});
+
+test("objets : les dés sont dessinés, pas écrits", () => {
+  const lu = (ref) => String(vues.description(OBJETS[ref])).replace(/<img[^>]*des\/(\w+)\.webp" alt="([^"]*)" \/>/g, "[$1|$2]").replace(/<[^>]+>/g, "");
+  assert.equal(lu("dague"), "Arme, 1 [crane|dé d’attaque], peut être lancée");
+  assert.equal(lu("epee-courte"), "Arme, 2 [crane|dés d’attaque]");
+  assert.equal(lu("casque"), "Tête, +1 [lion|dé de défense]");
+  assert.equal(lu("armure-de-plates"), "Armure, +2 [lion|dés de défense], 1 [rouge|dé de déplacement] au plus");
+  assert.equal(String(vues.description({ nom: "Caillou" })), "");
+  assert.equal(String(vues.description({ texte: "<b>" })), "<b>"); // échappé par l'écran qui l'affiche
+  const etat = m.nouvelEtat();
+  assert.doesNotMatch(String(vues.lieu(etat, ui(etat))).replace(/<[^>]+>/g, ""), /\dés? (d’attaque|de défense|de déplacement)|en défense/);
 });
 
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {

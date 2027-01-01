@@ -29,7 +29,9 @@ const ruban = (h, balise = "span") => {
 };
 // Valeur actuelle, en rouge dès qu'elle est sous son maximum.
 // Face de dé : crâne en attaque, lion en défense, dé rouge en déplacement.
-const de = (face) => html`<img class="de" src="assets/des/${face}.webp" alt="" />`;
+const de = (face, alt = "") => html`<img class="de" src="assets/des/${face}.webp" alt="${alt}" />`;
+// « 2 » suivi du dé, lu « 2 dés d’attaque » par VoiceOver.
+const jet = (n, face, sens) => html`<span class="jet">${n} ${de(face, `dé${/[2-9]/.test(n) ? "s" : ""} ${sens}`)}</span>`;
 export const reste = (n, max) => html`<b class="reste${n < max ? " perdu" : ""}">${n}</b>`;
 const segments = (n, plein) =>
   html`<span class="hq-segments" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`<i class="${i < plein ? "plein" : ""}"></i>`)}</span>`;
@@ -162,6 +164,10 @@ function tableDes(h) {
 const rangee = (titre, texte, actions, classe = "", image) =>
   html`<li class="${classe}">${vignette(image)}<div><b>${titre}</b>${texte ? html`<small>${texte}</small>` : ""}</div><span class="actions">${actions}</span></li>`;
 
+const traits = (arme) => {
+  const t = arme?.traits || (arme?.distance ? ["À distance"] : []);
+  return t.length ? enPhrase(t) : "";
+};
 // Ligne à points de conduite qui mène à un onglet.
 const conduite = (titre, valeur, v, detail) =>
   html`<li>${bouton(html`<span>${titre}</span><i></i><b>${valeur}${detail ? html`<small>${detail}</small>` : ""}</b>${icone("suite")}`, "onglet", { v })}</li>`;
@@ -174,7 +180,7 @@ function fiche(etat, h) {
   const sorts = m.sortsDe(etat, h).length;
   const armure = h.sac.filter((o) => o.equipe).map(m.infos).filter((x) => x.emplacement !== "main").map((x) => x.nom);
   return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}${actif ? puceEtats(h) : ""}
-    <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", arme && enPhrase(arme.traits || (arme.distance ? ["À distance"] : [])))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
+    <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", traits(arme))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
       sorts ? conduite("Sorts disponibles", `${sorts - h.lances.length} / ${sorts}`, "sorts") : ""
     }${conduite("Talents préparés", `${prets.length} / 3`, "talents")}</ul>${
       prets.length || h.relique
@@ -187,21 +193,27 @@ function fiche(etat, h) {
     }${h.notes ? html`<h2>Notes</h2><p class="hq-recit notes">${h.notes}</p>` : ""}`;
 }
 
-// « Arme, 1 dé d’attaque, peut être lancée »
-const enPhrase = (t) => t.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).join(", ");
+// « Arme, 1 [crâne], peut être lancée »
+const enPhrase = (t) => html`${t.map((x, i) => html`${i ? ", " : ""}${i && typeof x === "string" ? x[0].toLowerCase() + x.slice(1) : x}`)}`;
 
 export function detailObjet(x) {
   const bonus = [
     x.emplacement && EMPLACEMENTS[x.emplacement],
-    x.emplacement === "main" && x.atq && `${des(x.atq)} d’attaque`,
-    x.bonusAtq && `${signe(x.bonusAtq)} en attaque au contact`,
-    x.def && `${signe(x.def)} en défense`,
+    x.emplacement === "main" && x.atq && jet(x.atq, "crane", "d’attaque"),
+    x.bonusAtq && html`${jet(signe(x.bonusAtq), "crane", "d’attaque")} au contact`,
+    x.def && jet(signe(x.def), "lion", "de défense"),
     x.pvMax && `${signe(x.pvMax)} PV max`,
     x.cases && `${signe(x.cases)} cases`,
+    x.des && html`${jet(x.des, "rouge", "de déplacement")} au plus`,
     ...(x.traits || (x.distance ? ["À distance"] : [])),
     x.valeur && `Vaut ${x.valeur} PO`,
   ].filter(Boolean);
-  return enPhrase(bonus);
+  return bonus.length ? enPhrase(bonus) : "";
+}
+// Caractéristiques puis texte de la carte, ou "" pour un objet sans rien.
+export function description(x) {
+  const detail = detailObjet(x);
+  return detail && x.texte ? html`${detail}. ${x.texte}` : detail || x.texte || "";
 }
 
 function sac(etat, h) {
@@ -214,7 +226,7 @@ function sac(etat, h) {
             : x.parQuete ? bouton(o.utilise ? html`${icone("ok")}Utilisé` : "Utiliser", "utiliserObjet", { id: h.id, o: o.id }, { off: !m.enQuete(etat, h), appuye: o.utilise })
             : m.equipable(x) ? (m.autorise(h, x) ? bouton(o.equipe ? html`${icone("ok")}Équipé` : "Équiper", "equiper", { id: h.id, o: o.id }, { appuye: o.equipe }) : html`<small>Transporte seulement</small>`)
             : "";
-          return rangee(x.nom, [detailObjet(x), x.texte].filter(Boolean).join(". "), html`${action}${bouton(icone("suite"), "objet", { id: h.id, o: o.id }, { classe: "discret", nom: `Options pour ${x.nom}` })}`, o.equipe ? "porte" : "", imageDe(o.ref));
+          return rangee(x.nom, description(x), html`${action}${bouton(icone("suite"), "objet", { id: h.id, o: o.id }, { classe: "discret", nom: `Options pour ${x.nom}` })}`, o.equipe ? "porte" : "", imageDe(o.ref));
         })}</ul>`
       : html`<p class="vide">Le sac est vide.</p>`
   }${bouton(html`${icone("plus")}Ajouter une trouvaille`, "trouvaille", { id: h.id }, { classe: "large" })}`;
@@ -296,7 +308,7 @@ function ville(etat, { h, boutique, photo }) {
     <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"]], boutique, "boutique")}
     <ul class="liste volet">${articles.map(([ref, x]) => {
       const interdit = !m.autorise(h, x);
-      return rangee(x.nom, interdit ? `Interdit : ${CLASSES[h.classe].nom}` : [detailObjet(x), x.texte].filter(Boolean).join(". "), bouton(`${x.prix} PO`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
+      return rangee(x.nom, interdit ? `Interdit : ${CLASSES[h.classe].nom}` : description(x), bouton(`${x.prix} PO`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
     })}</ul></article>`;
 }
 

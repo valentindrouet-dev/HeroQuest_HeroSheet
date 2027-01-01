@@ -331,7 +331,7 @@ const actions = {
     const autres = m.groupe(etat).filter((y) => y !== h && y.etat !== "mort");
     ouvrir(
       x.nom,
-      html`<p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ") || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
+      html`<p>${vues.description(x) || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
         x.valeur ? bouton(`Vendre pour ${x.valeur} PO`, "vendre", { id, o }, { classe: "large" }) : ""
       }${bouton("Jeter ou perdre", "jeter", { id, o }, { classe: "large danger" })}`,
     );
@@ -409,7 +409,7 @@ const actions = {
     const x = OBJETS[ref];
     ouvrir(
       x.nom,
-      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<p class="erreur" id="erreur" role="alert"></p><button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
+      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${vues.description(x)}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<p class="erreur" id="erreur" role="alert"></p><button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
     );
   },
 
