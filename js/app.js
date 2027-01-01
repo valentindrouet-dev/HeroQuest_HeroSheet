@@ -6,7 +6,7 @@ import * as vues from "./vues.js";
 import * as illustrations from "./illustrations.js";
 import * as theme from "./theme-local.mjs";
 import { VERSION } from "./version.js";
-import { $, html, icone, bouton, onglets, annoncer, ouvrir, fermer } from "./ui.js";
+import { $, html, PIECE, icone, bouton, onglets, annoncer, ouvrir, fermer } from "./ui.js";
 
 const CLE = "herosheet-v3";
 const CLE_UI = "herosheet-ui";
@@ -398,7 +398,7 @@ const actions = {
     ouvrirPour(
       h,
       "Bourse",
-      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${icone("piece")}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><p class="erreur centre" id="erreur" role="alert"></p><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
+      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${PIECE}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><p class="erreur centre" id="erreur" role="alert"></p><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
     );
   },
   montant({ d }) {

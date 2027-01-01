@@ -3,7 +3,7 @@ import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES, EMPLACEMENTS } f
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import { VERSION, PUBLIEE } from "./version.js";
-import { html, icone, bouton, onglets } from "./ui.js";
+import { PIECE, html, icone, bouton, onglets } from "./ui.js";
 import { actives, blason, imageDe, imageRelique, imageTalent } from "./illustrations.js";
 import * as theme from "./theme-local.mjs";
 
@@ -145,7 +145,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
     <article class="hq-fiche c-${h.classe}">
       <div class="banniere">${portrait(h, photo, "fiche")}<div class="enseigne">${ruban(h, "h1")}${bouton(icone("plume"), "modifier", { id: h.id }, { classe: "discret", nom: `Modifier la fiche de ${m.nomDe(h)}` })}</div>
         <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? CLASSES[h.classe].nom + ", niveau " : "Niveau "}${m.niveau(h)}</p>
-        <div class="avoir">${bouton(html`${icone("piece")}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div></div>
+        <div class="avoir">${bouton(html`${PIECE}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div></div>
       ${onglets(choix, o, "onglet")}
       <div class="volet">${{ fiche, sac, sorts, talents }[o](etat, h, voie)}</div>
     </article>`;
@@ -206,7 +206,7 @@ export function detailObjet(x) {
 
 function sac(etat, h) {
   const objets = h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => b.equipe - a.equipe);
-  return html`${tableDes(h)}<div class="bourse">${icone("piece")}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${
+  return html`${tableDes(h)}<div class="bourse">${PIECE}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${
     objets.length
       ? html`<ul class="liste">${objets.map(([o, x]) => {
           const action =
@@ -292,7 +292,7 @@ function ville(etat, { h, boutique, photo }) {
   return html`<h1 class="hq-titre">La halte</h1>${bouton("Partir en quête", "depart", {}, { classe: "hq-action" })}
     <h2>Le groupe</h2><div class="ligne"><p>${m.groupe(etat).map(m.nomDe).join(", ")}</p>${bouton("Changer", "composer")}</div>
     ${m.groupe(etat).some((x) => x.classe === "elfe") ? html`<label class="ligne"><span>École de l’Elfe</span><select id="ecole" data-change="ecole">${Object.entries(ECOLES).map(([e, n]) => html`<option value="${e}"${e === etat.ecoleElfe ? html` selected` : ""}>${n}</option>`)}</select></label>` : ""}
-    <h2>Les boutiques</h2>${bande(etat, h, photo, (x) => html`${icone("piece")}${x.or}`, (x) => `${x.or} PO`)}
+    <h2>Les boutiques</h2>${bande(etat, h, photo, (x) => html`${PIECE}${x.or}`, (x) => `${x.or} PO`)}
     <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"]], boutique, "boutique")}
     <ul class="liste volet">${articles.map(([ref, x]) => {
       const interdit = !m.autorise(h, x);

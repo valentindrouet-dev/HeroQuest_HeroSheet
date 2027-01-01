@@ -25,6 +25,7 @@ test("chaque classe a ses trois cadrages, chaque boîte sa couverture, chaque je
   for (const c of Object.keys(CLASSES))
     for (const v of ["table", "fiche", "medaillon"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
   for (const d of ["crane", "lion", "rouge"]) assert.ok(existsSync(new URL(`../assets/des/${d}.webp`, import.meta.url)), d);
+  assert.ok(existsSync(new URL("../assets/piece.webp", import.meta.url)), "pièce");
   for (const b of Object.keys(BOITES)) assert.ok(existsSync(new URL(`../assets/campagnes/${b}.webp`, import.meta.url)), b);
 });
 test("un pack incomplet ou douteux est refusé en entier", () => {

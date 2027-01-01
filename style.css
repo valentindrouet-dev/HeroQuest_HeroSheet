@@ -221,7 +221,7 @@ dialog::backdrop { background: #120806a6; }
 .des-rouges button { min-height: 56px; border-color: #5b1712; background: linear-gradient(#a93526, #7d201a); color: #fff5dc; font-size: 1.5rem; }
 .montant { display: grid; grid-template-columns: 44px minmax(0, 150px) 44px; justify-content: center; align-items: center; gap: 14px; margin: 14px 0; }
 .montant label { position: relative; margin: 0; }
-.montant label .ic { position: absolute; left: 12px; top: 11px; width: 22px; height: 22px; color: #96590f; }
+.montant label .piece { position: absolute; left: 10px; top: 9px; width: 26px; height: 26px; }
 .montant input { margin: 0; padding-left: 40px; font-size: 1.25rem; text-align: center; }
 .tresor { display: block; width: 92px; margin: 0 auto 12px; border-radius: 5px; }
 
@@ -285,6 +285,7 @@ dialog::backdrop { background: #120806a6; }
 .hq-des { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 9px 0; border: 1px solid var(--hq-bord); border-radius: 2px; background: #fef7dd; font-size: 1.0625rem; }
 .hq-des > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; }
 .hq-des > * + * { border-inline-start: 1px solid var(--hq-bord); }
+.piece { width: 22px; height: 22px; flex: none; }
 .de { width: 30px; height: 30px; flex: none; }
 .hq-des .de { width: 23px; height: 23px; }
 .ressources { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-evenly; min-height: 38px; padding-inline: 4px; }
@@ -317,6 +318,7 @@ dialog::backdrop { background: #120806a6; }
 .hq-bande button { flex-direction: column; gap: 0; padding: 4px 0 0; border: 0; background: none; color: var(--hq-encre); font-size: 0.9375rem; }
 .hq-bande button > span { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 58px; min-height: 22px; margin-top: -9px; padding: 1px 6px; border: 1px solid var(--hq-bord); border-radius: 4px; background: var(--hq-ivoire); }
 .hq-bande button > span .ic { width: 13px; height: 13px; color: var(--hq-rouge); }
+.hq-bande .piece { width: 18px; height: 18px; margin-left: -2px; }
 .hq-bande [aria-pressed="true"] > span { border-color: var(--hq-rouge); box-shadow: 0 0 0 1px var(--hq-rouge); }
 .hq-bande [aria-pressed="true"] .medaillon { width: clamp(50px, 15.6vw, 66px); box-shadow: 0 0 0 2px #f6e6c0, 0 0 0 4px var(--hq-rouge); }
 
@@ -371,6 +373,7 @@ dialog::backdrop { background: #120806a6; }
 .bourse { display: flex; align-items: center; gap: 7px; margin: 14px 0 4px; }
 .bourse b { font-size: 1.375rem; line-height: 1; color: var(--hq-rouge); }
 .bourse .ic { color: #96590f; }
+.bourse .piece { width: 30px; height: 30px; }
 .bourse button { margin-left: auto; }
 .gain { width: 104px; margin: 0; font-size: 0.875rem; }
 

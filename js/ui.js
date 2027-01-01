@@ -35,7 +35,6 @@ const TRACES = {
   esprit: "M12 1L21 12 12 23 3 12ZM12 6L7 12 12 18 17 12Z",
   etoile: "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
   livre: "M12 5Q8 2 2 4V19Q8 17 12 21Q16 17 22 19V4Q16 2 12 5ZM12 5V21M5 8L9 9M15 9L19 8",
-  piece: "M12 2A10 10 0 1 1 11.99 2ZM12 6L16 12 12 18 8 12Z",
   ok: "M4 12L9 17 20 6",
   plume: "M3 22L18 6M6 17L7 10Q12 2 22 2L20 10 15 11 18 13 12 17Z",
   suite: "M9 5L16 12 9 19",
@@ -55,6 +54,8 @@ export const icone = (nom) =>
   html`<svg class="ic${PLEINES.includes(nom) ? " pleine" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
 
 // Bouton relié à une action de app.js. args : valeurs lues par l'action.
+// Pièce d'or : partout où l'app montre de l'or.
+export const PIECE = html`<img class="piece" src="assets/piece.webp" alt="" />`;
 export const bouton = (contenu, action, args = {}, { classe = "", off = false, nom = "", appuye } = {}) =>
   html`<button type="button" class="${classe}" data-action="${action}" data-args="${JSON.stringify(args)}"${off ? html` disabled` : ""}${nom ? html` aria-label="${nom}"` : ""}${appuye === undefined ? "" : html` aria-pressed="${String(!!appuye)}"`}>${contenu}</button>`;
 
