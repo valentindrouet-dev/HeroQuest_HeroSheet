@@ -43,7 +43,7 @@ export function tete(etat, annulable, classe) {
   const [lieu, sous] = etat.quete
     ? ["En quête", etat.quete.titre]
     : etat.enchaine ? ["En chemin", "Pas de halte avant la suite"] : ["En ville", "Entre deux quêtes"];
-  return html`<img class="${logo ? "logo" : "blason"}" src="${logo || blason(classe) || "assets/180.png"}" alt="" /><div class="titre"><b>${lieu}</b><small>${sous}</small></div>${bouton(icone("annuler"), "annuler", {}, { classe: "discret", nom: "Annuler la dernière modification", off: !annulable })}<span class="version">v${VERSION}</span>`;
+  return html`<img class="${logo ? "logo" : "blason"}" src="${logo || blason(classe) || "assets/icone-180.png"}" alt="" /><div class="titre"><b>${lieu}</b><small>${sous}</small></div>${bouton(icone("annuler"), "annuler", {}, { classe: "discret", nom: "Annuler la dernière modification", off: !annulable })}<span class="version">v${VERSION}</span>`;
 }
 export const nav = (etat, vue) =>
   [
