@@ -24,37 +24,39 @@ const rendre = (v) =>
 export const html = (morceaux, ...valeurs) =>
   new Brut(morceaux.reduce((a, m, i) => a + rendre(valeurs[i - 1]) + m));
 
+// Tracés du kit graphique, complétés par ceux d’origine (à partir de potion).
 const TRACES = {
-  table: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-  heros: "M12 2l8 3.5-1.5 10L12 22l-6.5-6.5L4 5.5zM12 6v10M8.5 10h7",
-  ville: "M3 21V5h3v3h3V5h6v3h3V5h3v16zM9.5 21v-5a2.5 2.5 0 0 1 5 0v5",
-  quete: "M5 22V3M5 4c5-3 8 3 15 0v10c-7 3-10-3-15 0",
-  carnet: "M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11 8h5M11 12h5",
-  epee: "M3 3L8 4 20 16 16 20 4 8ZM14 21L21 14M18 18L22 22M3 21L8 16M16 8L21 3 20 8 17 11M3 14L10 21",
-  bouclier: "M12 3l8 2.5c0 7-2 12-8 15.5-6-3.5-8-8.5-8-15.5z",
-  botte: "M4 13Q1 3 6 3T9 13ZM5 16H10V19Q6 23 5 16M14 10Q11 1 17 1T20 10ZM14 13H19Q18 20 14 16Z",
-  coeur: "M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z",
-  esprit: "M12 3l6 9-6 9-6-9zM12 8l2.5 4-2.5 4-2.5-4z",
-  etoile: "M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z",
-  livre: "M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14",
-  piece: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8l3 4-3 4-3-4z",
+  table: "M3 4H10V11H3ZM14 4H21V11H14ZM3 15H10V22H3ZM14 15H21V22H14Z",
+  heros: "M3 14Q2 4 12 3Q22 4 21 14L19 21 15 22 15 15 19 12 13 13 12 20 11 13 5 12 9 15 9 22 5 21ZM12 3V9",
+  ville: "M2 21V5H5V8H8V5H10V11H14V5H16V8H19V5H22V21ZM10 21V17Q12 13 14 17V21M5 12V14M19 12V14",
+  quete: "M4 20L6 17M9 13Q13 8 16 13T20 7M3 4L9 10M3 10L9 4",
+  carnet: "M5 2H20V22H5Q2 20 5 17H20M4 4V19M8 2V17M14 5L17 9 14 13 11 9ZM9 20H18",
+  epee: "M2 2L7 3 19 16 16 19 3 7ZM14 20L20 14M18 18L22 22M2 22L6 18M4 14L10 20M5 16L9 12M8 19L12 15M12 9L17 3 22 2 21 7 15 12",
+  bouclier: "M12 2Q17 5 21 5Q21 17 12 22Q3 17 3 5Q7 5 12 2ZM12 6V18M8 10H16",
+  botte: "M10 4L17 6 14 14 16 17 16 21 12 21 12 19 10 21H2V18L8 15ZM17 7L23 4 22 7 17 10M17 11L21 9 20 12 16 14",
+  coeur: "M12 21L3 12C-3 4 7 -1 12 6C17 -1 27 4 21 12Z",
+  esprit: "M12 1L21 12 12 23 3 12ZM12 6L7 12 12 18 17 12Z",
+  etoile: "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
+  livre: "M12 5Q8 2 2 4V19Q8 17 12 21Q16 17 22 19V4Q16 2 12 5ZM12 5V21M5 8L9 9M15 9L19 8",
+  piece: "M12 2A10 10 0 1 1 11.99 2ZM12 6L16 12 12 18 8 12Z",
+  annuler: "M9 5L3 11 9 17M3 11H15Q22 11 21 18",
+  ok: "M4 12L9 17 20 6",
+  plume: "M3 22L18 6M6 17L7 10Q12 2 22 2L20 10 15 11 18 13 12 17Z",
+  suite: "M9 5L16 12 9 19",
+  reglages: "M3 6H21M3 17H21M8 3V9M16 14V20",
+  exporter: "M12 2V15M6 10L12 16 18 10M3 16V21H21V16",
+  importer: "M12 16V3M6 9L12 3 18 9M3 16V21H21V16",
   potion: "M9 3h6M10 3v6l-5 8a2.5 2.5 0 0 0 2 4h10a2.5 2.5 0 0 0 2-4l-5-8V3M7.5 14h9",
-  annuler: "M8 5L3 10l5 5M3 10h11a5.5 5.5 0 0 1 0 11h-4",
   plus: "M12 5v14M5 12h14",
   moins: "M5 12h14",
   croix: "M6 6l12 12M18 6L6 18",
-  ok: "M4 12l6 6L20 6",
   cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   crane: "M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 11v1M15 11v1M12 14v1.5M10.5 20v-2M13.5 20v-2",
-  plume: "M4 20l1.5-5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5",
-  suite: "M9 5l7 7-7 7",
   goutte: "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z",
-  etat: "M12 4v9M12 17v1.5M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z",
-  hache: "M12 3v18M12 5C9 3 6 3.5 4.5 5c1 2.5 1 5.5 0 8 1.5 1.5 4.5 2 7.5 0M12 5c3-2 6-1.5 7.5 0-1 2.5-1 5.5 0 8-1.5 1.5-4.5 2-7.5 0",
-  boussole: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z",
 };
+const PLEINES = ["coeur", "esprit", "etoile"];
 export const icone = (nom) =>
-  html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
+  html`<svg class="ic${PLEINES.includes(nom) ? " pleine" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
 
 // Bouton relié à une action de app.js. args : valeurs lues par l'action.
 export const bouton = (contenu, action, args = {}, { classe = "", off = false, nom = "", appuye } = {}) =>
@@ -70,9 +72,10 @@ export function bulle(texte, annulable = false) {
   minuteur = setTimeout(() => ($("bulle").innerHTML = ""), 3500);
 }
 
-export function ouvrir(titre, contenu) {
+// ornement : décor posé à cheval sur le haut de la fenêtre (médaillon, étendard).
+export function ouvrir(titre, contenu, ornement = "") {
   const d = $("feuille");
-  d.innerHTML = html`<div class="feuille-tete"><h2 id="feuille-titre">${titre}</h2>${bouton(icone("croix"), "fermer", {}, { classe: "discret", nom: "Fermer" })}</div><div class="feuille-corps">${contenu}</div>`;
+  d.innerHTML = html`<div class="feuille${ornement ? " ornee" : ""}">${bouton(icone("croix"), "fermer", {}, { classe: "discret fermer", nom: "Fermer" })}${ornement}<h2 id="feuille-titre">${titre}</h2><div class="feuille-corps">${contenu}</div></div>`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
 }

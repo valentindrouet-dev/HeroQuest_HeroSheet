@@ -4,8 +4,9 @@ import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as vues from "./vues.js";
 import * as illustrations from "./illustrations.js";
+import * as theme from "./theme-local.mjs";
 import { VERSION } from "./version.js";
-import { $, html, icone, bouton, bulle, ouvrir, fermer } from "./ui.js";
+import { $, html, icone, bouton, onglets, bulle, ouvrir, fermer } from "./ui.js";
 
 const CLE = "herosheet-v3";
 const CLE_UI = "herosheet-ui";
@@ -74,13 +75,27 @@ const H = (id) => m.trouver(etat, id);
 const actuel = () => H(ui.h);
 const voieDe = (h) => ui.voies[h.classe] ?? Math.floor((TALENTS[h.classe]?.conseil.talents[0] ?? 0) / 3);
 
+// Décors du thème utilisés par style.css. Sans thème, la feuille garde ses fonds dessinés.
+function actualiserDecor() {
+  for (const cle of ["bandeau", "etendard", "fond-tete", "metal", "parchemin"]) {
+    const url = theme.imageTheme(cle);
+    if (url) document.body.style.setProperty("--hq-" + cle, `url("${url}")`);
+    else document.body.style.removeProperty("--hq-" + cle);
+  }
+  document.body.classList.toggle("theme", theme.actif());
+}
+
 function afficher() {
+  const vise = document.activeElement?.dataset ?? {};
   if (!etat.groupe.includes(ui.h)) ui.h = etat.groupe[0];
   const h = actuel();
   $("tete").innerHTML = vues.tete(etat, passe.length > 0, h.classe);
   $("nav").innerHTML = vues.nav(etat, ui.vue).join("");
   $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo });
   if ($("reseau")) $("reseau").textContent = reseau;
+  // L'écran vient d'être réécrit : le bouton utilisé garde le focus (clavier, VoiceOver).
+  if (vise.action)
+    [...document.querySelectorAll("[data-action]")].find((b) => b.dataset.action === vise.action && b.dataset.args === vise.args)?.focus({ preventScroll: true });
 }
 function aller(changements) {
   Object.assign(ui, changements);
@@ -106,12 +121,16 @@ function enregistrer() {
 }
 
 const confirmer = (titre, texte, oui, action, args) =>
-  ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "principal large" })}${bouton("Retour", "fermer", {}, { classe: "large" })}`);
+  ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "hq-metal" })}${bouton("Retour", "fermer", {}, { classe: "large" })}`);
 const champ = (nom, valeur, { libelle, min = 0, max = 99, id = nom }) =>
   html`<label>${libelle}<input id="${id}" name="${nom}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${valeur}" required /></label>`;
 const vivants = (sauf) => m.groupe(etat).filter((h) => h.etat !== "mort" && h !== sauf && (!etat.quete || m.enQuete(etat, h)));
 const choixHeros = (liste, action, args, sous = () => "") =>
-  liste.map((h) => bouton(html`<b>${m.nomDe(h)}</b><small>${sous(h)}</small>`, action, { ...args, vers: h.id }, { classe: `large choix c-${h.classe}` }));
+  liste.map((h) => bouton(html`${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${sous(h)}</small>`, action, { ...args, vers: h.id }, { classe: `large choix c-${h.classe}` }));
+
+// Fenêtre d'un héros : son médaillon en haut, son nom lu avec le titre.
+const ouvrirPour = (h, titre, contenu) =>
+  ouvrir(html`${titre}<span class="lecteur"> : ${m.nomDe(h)}</span>`, contenu, vues.entete(h, photo));
 
 // Potions et sorts que les alliés debout peuvent donner à un héros hors-combat.
 function soinsAllies(h) {
@@ -167,15 +186,16 @@ const actions = {
     const potions = m.potionsDeSoin(h);
     const sorts = m.sortsDeSoin(etat, h);
     const standard = etat.mode === "standard";
-    ouvrir(
-      h.etat === "ko" ? `Soigner ${m.nomDe(h)}` : `${m.nomDe(h)} tombe à 0 PV`,
+    ouvrirPour(
+      h,
+      h.etat === "ko" ? "Soigner" : "À 0 PV",
       html`<p>${MODES[etat.mode].texte}</p>${potions.map((o) => bouton(html`${icone("potion")}Boire : ${m.infos(o).nom}`, "boire", { id, o: o.id }, { classe: "large" }))}${sorts.map((s) =>
         bouton(html`${icone("livre")}Lancer ${SORTS[s].nom}${standard ? ", s’il n’a pas encore agi" : ""}`, "soigner", { id, s, vers: id }, { classe: "large" }))}${
         !potions.length && !sorts.length ? html`<p class="vide">Aucune potion ni sort de soin sur sa fiche.</p>` : ""
       }${
         h.etat === "ko" ? soinsAllies(h)
-        : standard ? bouton("Mort du héros", "mort", { id }, { classe: "principal large" })
-        : bouton("Hors-combat", "ko", { id }, { classe: "principal large" })
+        : standard ? bouton("Mort du héros", "mort", { id }, { classe: "hq-metal" })
+        : bouton("Hors-combat", "ko", { id }, { classe: "hq-metal" })
       }${h.etat === "ko" ? "" : bouton("Erreur de saisie, annuler", "annuler", {}, { classe: "large" })}`,
     );
   },
@@ -190,20 +210,22 @@ const actions = {
   },
   mort({ id }) {
     const h = H(id);
-    ouvrir(
-      `${m.nomDe(h)} : mort`,
+    ouvrirPour(
+      h,
+      "Mort au combat",
       html`<p>Un héros présent dans la même pièce peut récupérer son sac${h.or ? ` et ses ${h.or} PO` : ""}.</p>${choixHeros(vivants(h), "mourir", { id }, () => "récupère tout")}${bouton("Personne, un monstre s’en empare", "mourir", { id, perdu: true }, { classe: "large" })}${bouton("Décider plus tard", "mourir", { id }, { classe: "large" })}`,
     );
   },
   mourir({ id, vers, perdu }) {
     const h = H(id);
-    modifier(`${m.nomDe(h)} est mort`, () => m.mourir(etat, h, vers ? H(vers) : null, perdu));
+    modifier(`${m.nomDe(h)} est ${vues.mort(h)}`, () => m.mourir(etat, h, vers ? H(vers) : null, perdu));
   },
   mortEnVille({ id }) {
     const h = H(id);
-    ouvrir(
-      `${m.nomDe(h)} est mort`,
-      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage de la même classe", "remplacer", { id }, { classe: "principal large" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
+    ouvrirPour(
+      h,
+      "Mort au combat",
+      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage de la même classe", "remplacer", { id }, { classe: "hq-metal" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
     );
   },
   remplacer({ id }) {
@@ -216,13 +238,14 @@ const actions = {
   },
   etats({ id }) {
     const h = H(id);
-    ouvrir(
-      `${m.nomDe(h)} : états`,
+    ouvrirPour(
+      h,
+      "États",
       html`<ul class="liste">
         <li><div><b>Venin</b><small>Ne se déplace plus, peut agir. Prend fin au bout de son prochain tour.</small></div>${bouton(h.venin ? "Retirer" : "Ajouter", "etat", { id, e: "venin" }, { appuye: h.venin })}</li>
         <li><div><b>Immobilisé</b><small>Pris dans des lianes. Lui ou un héros adjacent dépense une action pour le libérer.</small></div>${bouton(h.immobilise ? "Retirer" : "Ajouter", "etat", { id, e: "immobilise" }, { appuye: h.immobilise })}</li>
         <li><div><b>Rejetons : ${h.rejetons}</b><small>1 PV perdu par rejeton à la fin de son tour, sans défense.</small></div><span class="actions">${bouton(icone("moins"), "rejetons", { id, d: -1 }, { classe: "pas", off: !h.rejetons, nom: "Retirer un rejeton" })}${bouton(icone("plus"), "rejetons", { id, d: 1 }, { classe: "pas", off: h.rejetons > 8, nom: "Ajouter un rejeton" })}</span></li>
-      </ul>${h.rejetons ? bouton(`Fin de son tour : perdre ${h.rejetons} PV`, "pv", { id, d: -h.rejetons }, { classe: "principal large" }) : ""}`,
+      </ul>${h.rejetons ? bouton(`Fin de son tour : perdre ${h.rejetons} PV`, "pv", { id, d: -h.rejetons }, { classe: "hq-metal" }) : ""}`,
     );
   },
   etat({ id, e }) {
@@ -288,7 +311,7 @@ const actions = {
     const { resume, conseil } = TALENTS[h.classe];
     ouvrir(
       "Parcours conseillé",
-      html`<p>${resume}</p><ol class="liste">${conseil.talents.map((k, i) => html`<li><div><b>${["I", "II", "III"][i]}. ${m.talent(h, k).nom}</b><small>${m.talent(h, k).effet}</small></div></li>`)}</ol><p>${conseil.texte}</p>${bouton("Règles de progression", "regles", {}, { classe: "large" })}`,
+      html`<p class="hq-recit">${resume}</p><ol class="liste">${conseil.talents.map((k, i) => html`<li><div><b>${["I", "II", "III"][i]}. ${m.talent(h, k).nom}</b><small>${m.talent(h, k).effet}</small></div></li>`)}</ol><p>${conseil.texte}</p>${bouton("Règles de progression", "regles", {}, { classe: "large" })}`,
     );
   },
   preparer({ id, k }) {
@@ -365,44 +388,48 @@ const actions = {
   objetLibre({ id, nom }) {
     ouvrir(
       "Objet libre",
-      html`<form data-submit="objetLibre" data-id="${id}"><label>Nom<input id="o-nom" name="nom" maxlength="80" required value="${nom}" /></label><label>Type<select id="o-type" name="type"><option value="autre">Objet ou artefact</option><option value="protection">Protection</option><option value="arme">Arme</option><option value="potion">Potion</option></select></label><div class="deux">${champ("atq", 0, { libelle: "Dés de l’arme", max: 9, id: "o-atq" })}${champ("bonusAtq", 0, { libelle: "Bonus d’attaque", max: 9, id: "o-bonus" })}${champ("def", 0, { libelle: "Bonus de défense", max: 9, id: "o-def" })}${champ("pvMax", 0, { libelle: "Bonus de PV max", max: 9, id: "o-pv" })}</div><label class="case"><input id="o-dist" type="checkbox" name="distance" />Arme à distance</label><label>Effet<textarea id="o-texte" name="texte" rows="2" maxlength="300"></textarea></label><button class="principal large">Ajouter au sac</button></form>`,
+      html`<form data-submit="objetLibre" data-id="${id}"><label>Nom<input id="o-nom" name="nom" maxlength="80" required value="${nom}" /></label><label>Type<select id="o-type" name="type"><option value="autre">Objet ou artefact</option><option value="protection">Protection</option><option value="arme">Arme</option><option value="potion">Potion</option></select></label><div class="deux">${champ("atq", 0, { libelle: "Dés de l’arme", max: 9, id: "o-atq" })}${champ("bonusAtq", 0, { libelle: "Bonus d’attaque", max: 9, id: "o-bonus" })}${champ("def", 0, { libelle: "Bonus de défense", max: 9, id: "o-def" })}${champ("pvMax", 0, { libelle: "Bonus de PV max", max: 9, id: "o-pv" })}</div><label class="case"><input id="o-dist" type="checkbox" name="distance" />Arme à distance</label><label>Effet<textarea id="o-texte" name="texte" rows="2" maxlength="300"></textarea></label><button class="hq-metal">Ajouter au sac</button></form>`,
     );
   },
   or({ id }) {
     const h = H(id);
     const autres = vivants(h);
-    ouvrir(
-      `${m.nomDe(h)} : bourse`,
-      html`<form data-submit="or" data-id="${id}"><p>${h.or} PO dans la bourse.</p>${champ("montant", "", { libelle: "Montant", min: 1, max: 99999, id: "or-montant" })}<div class="deux"><button class="principal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
+    const tresor = theme.imageTheme("tresor");
+    ouvrirPour(
+      h,
+      "Bourse",
+      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${icone("piece")}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
     );
+  },
+  montant({ d }) {
+    const el = $("or-montant");
+    el.value = Math.max(0, +el.value + d) || "";
   },
   acheter({ id, ref }) {
     const x = OBJETS[ref];
     ouvrir(
       x.nom,
-      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<button class="principal large">Acheter pour ${m.nomDe(H(id))}</button></form>`,
+      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
     );
   },
 
   /* Quêtes */
-  depart() {
+  depart({ ref: choisie = m.prochaineQuete(etat) } = {}) {
     if (etat.quete) return;
-    const prochaine = m.prochaineQuete(etat);
-    // Titre montré seulement pour la prochaine quête et celles déjà jouées.
-    const jouees = new Set(etat.journal.map((l) => l.ref));
-    const nom = (ref, q) => `${q.n}${jouees.has(ref) || ref === prochaine ? ". " + q.titre : ""}${m.reussie(etat, ref) ? " ✓" : ""}`;
+    const nom = (ref, q) => `${q.n}${titreConnu(ref) ? ". " + q.titre : ""}${m.reussie(etat, ref) ? " ✓" : ""}`;
     const libres = [...new Set(etat.journal.filter((l) => !QUETES[l.ref]).map((l) => l.titre))];
     ouvrir(
       "Partir en quête",
-      html`<form data-submit="depart"><label>Quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === prochaine ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${prochaine ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${prochaine ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend>${m.groupe(etat).map((h) => html`<label class="case"><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${m.nomDe(h)}<small>${h.etat === "mort" ? "mort" : `${h.pv}/${m.pvMax(h)} PV`}</small></label>`)}</fieldset><p class="erreur" id="erreur"></p><button class="principal large">Commencer</button></form>`,
+      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : `${h.pv}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
     );
   },
   bilan() {
     const engages = m.groupe(etat).filter((h) => m.enQuete(etat, h));
-    const suite = QUETES[etat.quete.ref]?.suite;
+    const { n, suite } = QUETES[etat.quete.ref] ?? {};
     ouvrir(
       "Bilan de quête",
-      html`<form data-submit="bilan" data-change="bilan"><div class="onglets"><label><input id="b-oui" type="radio" name="res" value="1"${engages.some((h) => h.etat === "ok") ? html` checked` : ""} />Victoire</label><label><input id="b-non" type="radio" name="res" value=""${engages.some((h) => h.etat === "ok") ? "" : html` checked`} />Échec</label></div><ul class="liste">${engages.map((h) => html`<li><label class="case"><input id="b-v-${h.id}" type="checkbox" name="v-${h.id}"${h.etat === "mort" ? "" : html` checked`} /><span>${m.nomDe(h)}<small id="b-x-${h.id}"></small></span></label><label class="gain">Or gagné<input id="b-o-${h.id}" name="o-${h.id}" type="number" inputmode="numeric" min="0" max="99999" value="0" /></label></li>`)}</ul><p class="aide">Décoche un héros mort. N’indique que l’or pas encore ajouté à sa bourse. ${suite ? "Après une victoire, la suite s’enchaîne sans repos." : "Les survivants récupèrent PV, Esprit, sorts et talents."}</p><p class="erreur" id="erreur"></p><button class="principal large">Valider le bilan</button></form>`,
+      html`<form data-submit="bilan" data-change="bilan"><div class="onglets"><label><input id="b-oui" type="radio" name="res" value="1"${engages.some((h) => h.etat === "ok") ? html` checked` : ""} />Victoire</label><label><input id="b-non" type="radio" name="res" value=""${engages.some((h) => h.etat === "ok") ? "" : html` checked`} />Échec</label></div><ul class="liste">${engages.map((h) => html`<li><label class="case"><input id="b-v-${h.id}" type="checkbox" name="v-${h.id}"${h.etat === "mort" ? "" : html` checked`} /><span>${m.nomDe(h)}<small id="b-x-${h.id}"></small></span></label><label class="gain">Or gagné<input id="b-o-${h.id}" name="o-${h.id}" type="number" inputmode="numeric" min="0" max="99999" value="0" /></label></li>`)}</ul><p class="aide">Décoche un héros mort. N’indique que l’or pas encore ajouté à sa bourse. ${suite ? "Après une victoire, la suite s’enchaîne sans repos." : "Les survivants récupèrent PV, Esprit, sorts et talents."}</p><p class="erreur" id="erreur"></p><button class="hq-metal">Valider le bilan</button></form>`,
+      n ? vues.etendard(n) : "",
     );
     majBilan();
   },
@@ -421,15 +448,16 @@ const actions = {
     const places = Object.keys(CLASSES).map((c) => [c, m.groupe(etat).find((h) => h.classe === c) || etat.heros.findLast((h) => h.classe === c && h.etat !== "mort")]);
     ouvrir(
       "Le groupe",
-      html`<form data-submit="composer"><p>Jusqu’à quatre héros, une seule fois chaque classe.</p>${places.map(([c, h]) => html`<label class="case"><input id="g-${c}" type="checkbox" name="classes" value="${c}"${h && etat.groupe.includes(h.id) ? html` checked` : ""} />${h ? m.nomDe(h) : CLASSES[c].nom}<small>${h ? `${CLASSES[c].nom}, niveau ${m.niveau(h)}` : "nouveau, valeurs à recopier de sa carte"}</small></label>`)}<p class="erreur" id="erreur"></p><button class="principal large">Valider le groupe</button></form>`,
+      html`<form data-submit="composer"><p>Jusqu’à quatre héros, une seule fois chaque classe.</p>${places.map(([c, h]) => html`<label class="case"><input id="g-${c}" type="checkbox" name="classes" value="${c}"${h && etat.groupe.includes(h.id) ? html` checked` : ""} />${h ? m.nomDe(h) : CLASSES[c].nom}<small>${h ? `${CLASSES[c].nom}, niveau ${m.niveau(h)}` : "nouveau, valeurs à recopier de sa carte"}</small></label>`)}<p class="erreur" id="erreur"></p><button class="hq-metal">Valider le groupe</button></form>`,
     );
   },
   modifier({ id }) {
     const h = H(id);
     const s = h.stats;
-    ouvrir(
+    ouvrirPour(
+      h,
       "Modifier la fiche",
-      html`<form data-submit="fiche" data-id="${id}"><label>Nom<input id="f-nom" name="nom" maxlength="24" value="${h.nom}" placeholder="${CLASSES[h.classe].nom}" autocomplete="off" /></label><div class="deux">${champ("or", h.or, { libelle: "Or", max: 999999, id: "f-or" })}${champ("xp", h.xp, { libelle: "XP à dépenser", max: 9999, id: "f-xp" })}</div>${s ? champsStats(s) : ""}<label>Notes<textarea id="f-notes" name="notes" rows="3" maxlength="3000">${h.notes}</textarea></label><button class="principal large">Enregistrer</button></form><h3>Portrait</h3><div class="deux">${bouton("Choisir une photo", "photo", { classe: h.classe })}${bouton("Portrait d’origine", "photoOrigine", { classe: h.classe }, { off: !photo(h.classe) })}</div>`,
+      html`<form data-submit="fiche" data-id="${id}"><label>Nom<input id="f-nom" name="nom" maxlength="24" value="${h.nom}" placeholder="${CLASSES[h.classe].nom}" autocomplete="off" /></label><div class="deux">${champ("or", h.or, { libelle: "Or", max: 999999, id: "f-or" })}${champ("xp", h.xp, { libelle: "XP à dépenser", max: 9999, id: "f-xp" })}</div>${s ? champsStats(s) : ""}<label>Notes<textarea id="f-notes" name="notes" rows="3" maxlength="3000">${h.notes}</textarea></label><button class="hq-metal">Enregistrer</button></form><h3>Portrait</h3><div class="deux">${bouton("Choisir une photo", "photo", { classe: h.classe })}${bouton("Portrait d’origine", "photoOrigine", { classe: h.classe }, { off: !photo(h.classe) })}</div>`,
     );
   },
   photo({ classe }) {
@@ -443,13 +471,28 @@ const actions = {
   },
 
   /* Carnet */
+  campagne({ b }) {
+    ouvrir(BOITES[b], vues.parcours(etat, b));
+  },
+  compteRendu({ i }) {
+    const l = etat.journal[i];
+    ouvrir(l.titre, vues.compteRendu(l), QUETES[l.ref] ? vues.etendard(QUETES[l.ref].n) : "");
+  },
+  reglages() {
+    ouvrir(
+      "Réglages de campagne",
+      html`<h3>Mort d’un héros</h3>${onglets(Object.entries(MODES).map(([v, x]) => [v, x.nom]), etat.mode, "mode")}<p>${MODES[etat.mode].texte}</p><h3>Progression</h3>${bouton("Règles de progression", "regles", {}, { classe: "large" })}${bouton("Repos du groupe", "repos", {}, { classe: "large", off: !!etat.quete })}<h3>Remise à zéro</h3><p class="aide">Efface les héros, l’or et le carnet. L’application demande confirmation.</p>${bouton("Nouvelle campagne", "nouvelle", {}, { classe: "large danger" })}`,
+    );
+  },
   mode({ v }) {
-    if (v !== etat.mode) modifier(`Mode ${MODES[v].nom}`, () => (etat.mode = v));
+    if (v === etat.mode) return;
+    modifier(`Mode ${MODES[v].nom}`, () => (etat.mode = v), { discret: true });
+    actions.reglages();
   },
   regles() {
     ouvrir(
       "Règles de progression",
-      html`<p><b>Expérience.</b> Chaque héros survivant gagne 1 XP à sa première victoire sur une quête. Rejouer ou échouer ne rapporte rien.</p><p><b>Apprendre.</b> Un talent par héros entre deux quêtes : 1 XP au rang I, 3 au rang II, 5 au rang III. Ensuite, 3 XP et 50 PO par talent.</p><p><b>Préparer.</b> Un talent par rang, à changer librement en ville. Le rang III demande un rang I ou II de la même voie.</p><p><b>Utiliser.</b> Une fois par quête, sans dépenser d’action. Un seul talent ou relique par attaque, déplacement ou piège, pour tout le groupe. Un dé ne se relance jamais deux fois.</p><p><b>Dés ratés.</b> En attaque, tout dé sans crâne. En défense, tout dé sans bouclier blanc.</p><p><b>Avec l’iPad.</b> Applique les talents avant d’entrer le résultat dans l’application. Les jets de Zargon ne changent jamais.</p>`,
+      html`<div class="hq-recit"><p><b>Expérience.</b> Chaque héros survivant gagne 1 XP à sa première victoire sur une quête. Rejouer ou échouer ne rapporte rien.</p><p><b>Apprendre.</b> Un talent par héros entre deux quêtes : 1 XP au rang I, 3 au rang II, 5 au rang III. Ensuite, 3 XP et 50 PO par talent.</p><p><b>Préparer.</b> Un talent par rang, à changer librement en ville. Le rang III demande un rang I ou II de la même voie.</p><p><b>Utiliser.</b> Une fois par quête, sans dépenser d’action. Un seul talent ou relique par attaque, déplacement ou piège, pour tout le groupe. Un dé ne se relance jamais deux fois.</p><p><b>Dés ratés.</b> En attaque, tout dé sans crâne. En défense, tout dé sans bouclier blanc.</p><p><b>Avec l’iPad.</b> Applique les talents avant d’entrer le résultat dans l’application. Les jets de Zargon ne changent jamais.</p></div>`,
     );
   },
   nouvelle() {
@@ -486,6 +529,12 @@ const actions = {
     afficher();
     bulle("Illustrations retirées");
   },
+  async sansTheme() {
+    await theme.retirer();
+    actualiserDecor();
+    afficher();
+    bulle("Thème retiré");
+  },
   importerOui() {
     const { suivant, portraits } = enAttente;
     modifier("Campagne importée", () => (etat = suivant));
@@ -497,6 +546,10 @@ const actions = {
 const champsStats = (s = { pv: "", esprit: "", atq: "", def: 2, dep: 2 }) =>
   html`<div class="deux">${champ("s-pv", s.pv, { libelle: "Points de Corps", min: 1, max: 20 })}${champ("s-esprit", s.esprit, { libelle: "Points d’Esprit", max: 20 })}${champ("s-atq", s.atq, { libelle: "Dés d’attaque", min: 1, max: 9 })}${champ("s-def", s.def, { libelle: "Dés de défense", max: 9 })}${champ("s-dep", s.dep, { libelle: "Dés de déplacement", min: 1, max: 4 })}</div>`;
 const lireStats = (f) => Object.fromEntries(["pv", "esprit", "atq", "def", "dep"].map((c) => [c, +f.get("s-" + c)]));
+
+// Titre montré seulement pour la prochaine quête et celles déjà jouées.
+const titreConnu = (ref) => (ref === m.prochaineQuete(etat) || etat.journal.some((l) => l.ref === ref)) && QUETES[ref].titre;
+const afficheDe = (ref) => vues.affiche(ref, ref ? titreConnu(ref) || `Quête ${QUETES[ref].n}` : "Autre quête");
 
 /* ---------- Formulaires ---------- */
 
@@ -589,7 +642,7 @@ function creerManquant(classes) {
   const nom = CLASSES[neuf].nom;
   ouvrir(
     nom,
-    html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="principal large">Créer ${/^[AEIOU]/.test(nom) ? "l’" : "le "}${nom}</button></form>`,
+    html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="hq-metal">Créer ${/^[AEIOU]/.test(nom) ? "l’" : "le "}${nom}</button></form>`,
   );
   return true;
 }
@@ -627,6 +680,7 @@ const changements = {
   },
   quete(el) {
     $("q-libre").hidden = el.value !== "";
+    $("q-affiche").innerHTML = afficheDe(el.value);
   },
   bilan: majBilan,
   recherche: () => chercher(),
@@ -668,19 +722,21 @@ async function exporterCampagne() {
   const url = URL.createObjectURL(fichier);
   ouvrir(
     "Exporter une copie",
-    html`<p>Télécharge le fichier, ou copie le texte dans une note.</p><a class="bouton principal large" href="${url}" download="${nom}">Télécharger ${nom}</a>${bouton("Copier le texte", "copier", {}, { classe: "large" })}<textarea id="copie" rows="4" readonly aria-label="Texte de la sauvegarde">${texte}</textarea>`,
+    html`<p>Télécharge le fichier, ou copie le texte dans une note.</p><a class="bouton hq-metal" href="${url}" download="${nom}">Télécharger ${nom}</a>${bouton("Copier le texte", "copier", {}, { classe: "large" })}<textarea id="copie" rows="4" readonly aria-label="Texte de la sauvegarde">${texte}</textarea>`,
   );
   $("feuille").querySelector("a").addEventListener("click", () => setTimeout(noterExport, 300));
   $("feuille").addEventListener("close", () => setTimeout(() => URL.revokeObjectURL(url), 30000), { once: true });
 }
 
-async function importerIllustrations(pack) {
+// Les deux habillages sont indépendants et ne touchent jamais à la campagne.
+async function habiller(module, pack, reussi, refuse) {
   try {
-    await illustrations.installer(pack);
+    await module.installer(pack);
+    actualiserDecor();
     afficher();
-    bulle("Illustrations installées");
+    bulle(reussi);
   } catch {
-    ouvrir("Illustrations refusées", html`<p>Le fichier est incomplet, ou ce navigateur refuse de le garder. Rien n’a changé.</p>`);
+    ouvrir(refuse, html`<p>Le fichier est incomplet, ou ce téléphone manque de place pour le garder. Rien n’a changé.</p>`);
   }
 }
 
@@ -691,12 +747,13 @@ $("fichier").addEventListener("change", async (e) => {
   if (!f) return;
   try {
     const brut = JSON.parse(await f.text());
-    if (illustrations.estPack(brut)) return await importerIllustrations(brut);
+    if (theme.estTheme(brut)) return await habiller(theme, brut, "Thème Compagnon installé", "Thème refusé");
+    if (illustrations.estPack(brut)) return await habiller(illustrations, brut, "Illustrations installées", "Illustrations refusées");
     enAttente = { suivant: m.charger(brut), portraits: brut.portraits };
     const n = enAttente.suivant.journal.length;
-    confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle.`, "Importer", "importerOui");
+    confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle. Le thème et les illustrations restent en place.`, "Importer", "importerOui");
   } catch {
-    ouvrir("Import impossible", html`<p>Ce fichier n’est pas une sauvegarde lisible. Ta campagne actuelle n’a pas bougé.</p>`);
+    ouvrir("Import impossible", html`<p>Ce fichier n’est ni une sauvegarde, ni un thème, ni un pack d’illustrations lisible. Ta campagne actuelle n’a pas bougé.</p>`);
   }
 });
 
@@ -804,9 +861,19 @@ async function horsLigne() {
   }
 }
 
-afficher();
+// L'habillage est relu d'abord, sinon l'écran par défaut apparaîtrait un instant à chaque ouverture.
+let montre = false;
+function montrer() {
+  actualiserDecor();
+  afficher();
+  montre = true;
+}
+const delai = setTimeout(montrer, 800);
+Promise.all([theme.retrouver(), illustrations.retrouver()]).then(([a, b]) => {
+  clearTimeout(delai);
+  if (!montre || a || b) montrer();
+});
 if (illisible) ouvrir("Sauvegarde illisible", html`<p>La campagne enregistrée n’a pas pu être relue. Une copie est gardée sur cet appareil et une campagne vierge est affichée. Importe ta dernière copie depuis le Carnet.</p>`);
-illustrations.retrouver().then((ok) => ok && afficher());
 navigator.storage?.persist?.().catch(() => {});
 if ("serviceWorker" in navigator) horsLigne();
 else direReseau("Hors ligne indisponible ici.");

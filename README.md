@@ -9,7 +9,9 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les port
 - **Table** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
-- **Carnet** : quêtes jouées, copies de sauvegarde, illustrations, mode de mort (Standard, Héroïque, Saga).
+- **Carnet** : quêtes jouées, copies de sauvegarde, réglages (mort Standard, Héroïque ou Saga), habillage.
+
+L’habillage tient en deux fichiers facultatifs et indépendants, importés depuis le Carnet et gardés sur l’appareil : le thème Compagnon (logo, décors, portraits) et les illustrations HQEE (objets, sorts, talents). Ils n’entrent ni dans les sauvegardes, ni dans le cache de l’app, ni dans ce dépôt.
 
 Tout reste sur l’appareil. Aucun compte, aucun service externe. L’app fonctionne hors ligne après la première ouverture.
 
@@ -37,6 +39,7 @@ npm test
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/vues.js` | Écrans |
+| `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
 | `js/version.js` | Numéro affiché en haut de l’écran, à augmenter à chaque publication |
 | `js/app.js` | Actions des boutons, stockage, photos |
@@ -47,7 +50,7 @@ npm test
 - Ne jamais renommer une clé de `donnees.js` ni réordonner les talents : les sauvegardes s’en servent.
 - Garder l’import des sauvegardes de La Guilde (versions 1 et 2).
 - Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact.
-- Ne pas déposer ici de scans, de photos de cartes, de pack d’illustrations ni de sauvegardes personnelles.
-- Le dossier `v5/` contient La Guilde V5, une application distincte avec son propre cache. HeroSheet en reprend l’habillage ; les deux se modifient séparément.
+- Ne pas déposer ici de scans, de photos de cartes, de thème, de pack d’illustrations ni de sauvegardes personnelles.
+- Le dossier `v5/` contient La Guilde V5, une application distincte avec son propre cache. Les deux se modifient séparément.
 
-Police Aspre et fond de parchemin repris de La Guilde V5.
+Polices Guilde Bastion et Guilde Chronique, dérivées d’Alegreya Sans et d’Alegreya sous licence OFL (notices dans `assets/polices/`). Fond de parchemin repris de La Guilde V5.

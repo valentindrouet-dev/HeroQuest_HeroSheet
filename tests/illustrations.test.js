@@ -21,9 +21,9 @@ test("le pack d'illustrations est reconnu et lu", () => {
   assert.ok(!estPack({ version: 3 }) && !estPack(null));
   assert.equal(lirePack(pack).t46[0], 0x52);
 });
-test("chaque classe a ses trois portraits", () => {
+test("chaque classe a ses deux portraits", () => {
   for (const c of Object.keys(CLASSES))
-    for (const v of ["buste", "visage", "scene"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
+    for (const v of ["visage", "scene"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
 });
 test("un pack incomplet ou douteux est refusé en entier", () => {
   const sans = complet();

@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as m from "../js/etat.js";
+import * as vues from "../js/vues.js";
+import { QUETES } from "../js/donnees.js";
+
+const ui = (etat, plus = {}) => ({ h: m.groupe(etat)[0], onglet: "fiche", voie: 0, boutique: "armurerie", photo: () => null, ...plus });
+const table = (etat) => String(vues.table(etat, ui(etat)));
+const compter = (texte, motif) => texte.split(motif).length - 1;
+
+test("la Table montre les quatre héros, leurs PV et une seule action principale", () => {
+  const t = table(m.nouvelEtat());
+  assert.equal(compter(t, "<article"), 4);
+  for (const pv of ["8 PV sur 8", "7 PV sur 7", "6 PV sur 6", "4 PV sur 4"]) assert.ok(t.includes(pv), pv);
+  assert.equal(compter(t, "hq-action"), 1);
+  assert.match(t, /Partir en quête/);
+});
+
+test("en quête : un mort n'a plus de boutons, un hors-combat garde les siens", () => {
+  const etat = m.nouvelEtat();
+  etat.mode = "heroique";
+  m.commencer(etat, "base-1", "", etat.groupe);
+  const [barbare, nain, elfe] = m.groupe(etat);
+  m.changerPv(elfe, -6);
+  m.mourir(etat, elfe);
+  m.changerPv(nain, -7);
+  m.mettreHorsCombat(nain);
+  const t = table(etat);
+  assert.match(t, /Morte/);
+  assert.ok(!t.includes("Elfe, retirer 1 PV"));
+  assert.match(t, /Début de son tour/);
+  assert.match(t, /3 survivants/);
+  assert.match(t, /Terminer la quête/);
+  assert.ok(t.includes(`${m.nomDe(barbare)}, retirer 1 PV`));
+});
+
+test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {
+  const etat = m.nouvelEtat();
+  const t = String(vues.carnet(etat)) + vues.parcours(etat, "base") + vues.parcours(etat, "delthrak");
+  for (const q of Object.values(QUETES)) assert.ok(!t.includes(q.titre), q.titre);
+});
+
+test("les noms saisis sont échappés sur tous les écrans", () => {
+  const etat = m.nouvelEtat();
+  m.groupe(etat)[0].nom = "<img src=x>";
+  for (const vue of ["table", "heros", "lieu", "carnet"]) assert.ok(!String(vues[vue](etat, ui(etat))).includes("<img src=x>"), vue);
+});
+
+test("chaque bouton des écrans a une action dans app.js", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const etat = m.nouvelEtat();
+  const quete = structuredClone(etat);
+  m.commencer(quete, "base-1", "", quete.groupe);
+  let t = "";
+  for (const e of [etat, quete])
+    for (const vue of ["table", "heros", "lieu", "carnet"])
+      for (const onglet of ["fiche", "sac", "sorts", "talents"]) t += vues[vue](e, ui(e, { onglet, h: m.groupe(e)[2] }));
+  for (const [, action] of t.matchAll(/data-action="(\w+)"/g)) assert.match(app, new RegExp(`\\n  (async )?${action}[(:,]`), action);
+});

@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "a2403aa86ee7";
+const VERSION = "af3ca05addd3";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -11,33 +11,28 @@ const FICHIERS = [
   "./js/etat.js",
   "./js/illustrations.js",
   "./js/talents.js",
+  "./js/theme-local.mjs",
   "./js/ui.js",
   "./js/version.js",
   "./js/vues.js",
   "./assets/180.png",
   "./assets/192.png",
   "./assets/512.png",
-  "./assets/heros/barbare-buste.webp",
+  "./assets/action.png",
   "./assets/heros/barbare-scene.webp",
   "./assets/heros/barbare-visage.webp",
-  "./assets/heros/berserker-buste.webp",
   "./assets/heros/berserker-scene.webp",
   "./assets/heros/berserker-visage.webp",
-  "./assets/heros/elfe-buste.webp",
   "./assets/heros/elfe-scene.webp",
   "./assets/heros/elfe-visage.webp",
-  "./assets/heros/enchanteur-buste.webp",
   "./assets/heros/enchanteur-scene.webp",
   "./assets/heros/enchanteur-visage.webp",
-  "./assets/heros/explorateur-buste.webp",
   "./assets/heros/explorateur-scene.webp",
   "./assets/heros/explorateur-visage.webp",
-  "./assets/heros/nain-buste.webp",
   "./assets/heros/nain-scene.webp",
   "./assets/heros/nain-visage.webp",
-  "./assets/polices/aspre-400.woff2",
-  "./assets/polices/aspre-500.woff2",
-  "./assets/polices/aspre-700.woff2",
+  "./assets/polices/GuildeBastion-Bold.woff2",
+  "./assets/polices/GuildeChronique-Bold.woff2",
   "./assets/velin.webp"
 ];
 /* fin généré */
