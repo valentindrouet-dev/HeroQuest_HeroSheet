@@ -3,6 +3,7 @@ import { CLASSES, OBJETS, SORTS, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as vues from "./vues.js";
+import * as illustrations from "./illustrations.js";
 import { $, html, icone, bouton, bulle, ouvrir, fermer } from "./ui.js";
 
 const CLE = "herosheet-v3";
@@ -75,7 +76,7 @@ const voieDe = (h) => ui.voies[h.classe] ?? Math.floor((TALENTS[h.classe]?.conse
 function afficher() {
   if (!etat.groupe.includes(ui.h)) ui.h = etat.groupe[0];
   const h = actuel();
-  $("tete").innerHTML = vues.tete(etat, passe.length > 0);
+  $("tete").innerHTML = vues.tete(etat, passe.length > 0, h.classe);
   $("nav").innerHTML = vues.nav(etat, ui.vue).join("");
   $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo });
   if ($("reseau")) $("reseau").textContent = reseau;
@@ -281,6 +282,14 @@ const actions = {
     const h = H(id);
     modifier(`Appris : ${m.talent(h, k).nom}`, () => m.apprendre(etat, h, k));
   },
+  conseil({ id }) {
+    const h = H(id);
+    const { resume, conseil } = TALENTS[h.classe];
+    ouvrir(
+      "Parcours conseillé",
+      html`<p>${resume}</p><ol class="liste">${conseil.talents.map((k, i) => html`<li><div><b>${["I", "II", "III"][i]}. ${m.talent(h, k).nom}</b><small>${m.talent(h, k).effet}</small></div></li>`)}</ol><p>${conseil.texte}</p>${bouton("Règles de progression", "regles", {}, { classe: "large" })}`,
+    );
+  },
   preparer({ id, k }) {
     const h = H(id);
     const essai = structuredClone(h);
@@ -462,6 +471,11 @@ const actions = {
   },
   importer() {
     $("fichier").click();
+  },
+  async sansIllustrations() {
+    await illustrations.retirer();
+    afficher();
+    bulle("Illustrations retirées");
   },
   importerOui() {
     const { suivant, portraits } = enAttente;
@@ -646,6 +660,16 @@ async function exporterCampagne() {
   $("feuille").addEventListener("close", () => setTimeout(() => URL.revokeObjectURL(url), 30000), { once: true });
 }
 
+async function importerIllustrations(pack) {
+  try {
+    await illustrations.installer(pack);
+    afficher();
+    bulle("Illustrations installées");
+  } catch {
+    ouvrir("Illustrations refusées", html`<p>Le fichier est incomplet, ou ce navigateur refuse de le garder. Rien n’a changé.</p>`);
+  }
+}
+
 let enAttente = null;
 $("fichier").addEventListener("change", async (e) => {
   const f = e.target.files[0];
@@ -653,6 +677,7 @@ $("fichier").addEventListener("change", async (e) => {
   if (!f) return;
   try {
     const brut = JSON.parse(await f.text());
+    if (illustrations.estPack(brut)) return await importerIllustrations(brut);
     enAttente = { suivant: m.charger(brut), portraits: brut.portraits };
     const n = enAttente.suivant.journal.length;
     confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle.`, "Importer", "importerOui");
@@ -753,6 +778,7 @@ async function horsLigne() {
 
 afficher();
 if (illisible) ouvrir("Sauvegarde illisible", html`<p>La campagne enregistrée n’a pas pu être relue. Une copie est gardée sur cet appareil et une campagne vierge est affichée. Importe ta dernière copie depuis le Carnet.</p>`);
+illustrations.retrouver().then((ok) => ok && afficher());
 navigator.storage?.persist?.().catch(() => {});
 if ("serviceWorker" in navigator) horsLigne();
 else direReseau("Hors ligne indisponible ici.");

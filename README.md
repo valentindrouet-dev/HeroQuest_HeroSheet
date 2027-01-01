@@ -9,7 +9,7 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Aucune c
 - **Table** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
-- **Carnet** : quêtes jouées, copies de sauvegarde, mode de mort (Standard, Héroïque, Saga).
+- **Carnet** : quêtes jouées, copies de sauvegarde, illustrations, mode de mort (Standard, Héroïque, Saga).
 
 Tout reste sur l’appareil. Aucun compte, aucun service externe. L’app fonctionne hors ligne après la première ouverture.
 
@@ -37,6 +37,7 @@ npm test
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/vues.js` | Écrans |
+| `js/illustrations.js` | Pack d’images importé par le joueur, gardé sur l’appareil |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 
@@ -45,6 +46,7 @@ npm test
 - Ne jamais renommer une clé de `donnees.js` ni réordonner les talents : les sauvegardes s’en servent.
 - Garder l’import des sauvegardes de La Guilde (versions 1 et 2).
 - Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact.
-- Ne pas déposer ici de scans, de photos de cartes ni de sauvegardes personnelles.
+- Ne pas déposer ici de scans, de photos de cartes, de pack d’illustrations ni de sauvegardes personnelles.
+- Le dossier `v5/` contient La Guilde V5, une application distincte avec son propre cache. HeroSheet en reprend l’habillage ; les deux se modifient séparément.
 
-Polices Almendra et Alegreya Sans, licence SIL OFL (`assets/polices/LICENCES.txt`).
+Police Aspre et fond de parchemin repris de La Guilde V5.

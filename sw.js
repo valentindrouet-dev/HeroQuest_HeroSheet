@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "3a3e623be04e";
+const VERSION = "56e305bf12c3";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const FICHIERS = [
   "./js/app.js",
   "./js/donnees.js",
   "./js/etat.js",
+  "./js/illustrations.js",
   "./js/talents.js",
   "./js/ui.js",
   "./js/vues.js",
@@ -19,9 +20,10 @@ const FICHIERS = [
   "./assets/elfe.webp",
   "./assets/enchanteur.webp",
   "./assets/nain.webp",
-  "./assets/polices/alegreya-sans-400.woff2",
-  "./assets/polices/alegreya-sans-700.woff2",
-  "./assets/polices/almendra-700.woff2"
+  "./assets/polices/aspre-400.woff2",
+  "./assets/polices/aspre-500.woff2",
+  "./assets/polices/aspre-700.woff2",
+  "./assets/velin.webp"
 ];
 /* fin généré */
 const PREFIXE = "herosheet-" + self.registration.scope + "-";
