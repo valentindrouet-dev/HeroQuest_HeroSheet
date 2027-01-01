@@ -39,7 +39,6 @@ const TRACES = {
   etoile: "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
   livre: "M12 5Q8 2 2 4V19Q8 17 12 21Q16 17 22 19V4Q16 2 12 5ZM12 5V21M5 8L9 9M15 9L19 8",
   piece: "M12 2A10 10 0 1 1 11.99 2ZM12 6L16 12 12 18 8 12Z",
-  annuler: "M9 5L3 11 9 17M3 11H15Q22 11 21 18",
   ok: "M4 12L9 17 20 6",
   plume: "M3 22L18 6M6 17L7 10Q12 2 22 2L20 10 15 11 18 13 12 17Z",
   suite: "M9 5L16 12 9 19",
@@ -65,12 +64,8 @@ export const bouton = (contenu, action, args = {}, { classe = "", off = false, n
 export const onglets = (choix, actif, action, args = {}) =>
   html`<div class="onglets">${choix.map(([v, t]) => bouton(t, action, { ...args, v }, { appuye: v === actif }))}</div>`;
 
-let minuteur;
-export function bulle(texte, annulable = false) {
-  $("bulle").innerHTML = html`<span>${texte}</span>${annulable ? bouton("Annuler", "annuler") : ""}`;
-  clearTimeout(minuteur);
-  minuteur = setTimeout(() => ($("bulle").innerHTML = ""), 3500);
-}
+// Dit à VoiceOver ce qui vient de changer, sans rien montrer à l'écran.
+export const annoncer = (texte) => ($("annonce").textContent = texte);
 
 // ornement : décor posé à cheval sur le haut de la fenêtre (médaillon, étendard).
 export function ouvrir(titre, contenu, ornement = "") {

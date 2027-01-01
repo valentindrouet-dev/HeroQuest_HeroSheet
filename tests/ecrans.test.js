@@ -35,6 +35,23 @@ test("en quête : un mort n'a plus de boutons, un hors-combat garde les siens", 
   assert.ok(t.includes(`${m.nomDe(barbare)}, retirer 1 PV`));
 });
 
+test("PV et Esprit entamés passent en rouge, sur la Table et sur la fiche", () => {
+  const etat = m.nouvelEtat();
+  const [barbare] = m.groupe(etat);
+  for (const vue of ["table", "heros"]) assert.ok(!String(vues[vue](etat, ui(etat))).includes("perdu"), vue);
+  m.changerPv(barbare, -3);
+  m.changerEsprit(barbare, -1);
+  for (const vue of ["table", "heros"]) {
+    const t = String(vues[vue](etat, ui(etat)));
+    assert.ok(t.includes('perdu">5<') && t.includes('perdu">1<'), vue);
+  }
+});
+
+test("ni annulation, ni message surgissant, ni texte sous l'heure", () => {
+  const lire = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  for (const f of ["js/app.js", "js/vues.js", "js/ui.js", "index.html"]) assert.doesNotMatch(lire(f), /"annuler"|Annuler|bulle|id="tete"/, f);
+});
+
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {
   const etat = m.nouvelEtat();
   const t = String(vues.carnet(etat)) + vues.parcours(etat, "base") + vues.parcours(etat, "delthrak");

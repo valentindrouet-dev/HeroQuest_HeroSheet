@@ -18,7 +18,7 @@ export function portrait(h, photo, vue) {
   const perso = photo(h.classe);
   const decor = theme.imageTheme(`${h.classe}-${vue}`);
   const origine = perso ? "photo" : decor ? "decor" : "figure";
-  return html`<img class="hq-visuel ${vue} ${origine}" src="${perso || decor || `assets/heros/${h.classe}-${vue === "medaillon" ? "visage" : "scene"}.webp`}" alt="" decoding="sync" />`;
+  return html`<img class="hq-visuel ${vue} ${origine}" src="${perso || decor || `assets/heros/${h.classe}-${vue}.webp`}" alt="" decoding="sync" />`;
 }
 
 const vignette = (src) => (src ? html`<img class="vignette" src="${src}" alt="" />` : "");
@@ -27,6 +27,8 @@ const ruban = (h, balise = "span") => {
   const classe = `hq-nom${nom.length > 12 ? " long" : ""}`;
   return balise === "h1" ? html`<h1 class="${classe}">${nom}</h1>` : balise === "h2" ? html`<h2 class="${classe}">${nom}</h2>` : html`<span class="${classe}">${nom}</span>`;
 };
+// Valeur actuelle, en rouge dès qu'elle est sous son maximum.
+export const reste = (n, max) => html`<b class="reste${n < max ? " perdu" : ""}">${n}</b>`;
 const segments = (n, plein) =>
   html`<span class="hq-segments" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`<i class="${i < plein ? "plein" : ""}"></i>`)}</span>`;
 
@@ -38,13 +40,6 @@ export const etendard = (n) =>
 
 /* ---------- Cadre ---------- */
 
-export function tete(etat, annulable, classe) {
-  const logo = theme.imageTheme("logo");
-  const [lieu, sous] = etat.quete
-    ? ["En quête", etat.quete.titre]
-    : etat.enchaine ? ["En chemin", "Pas de halte avant la suite"] : ["En ville", "Entre deux quêtes"];
-  return html`<img class="${logo ? "logo" : "blason"}" src="${logo || blason(classe) || "assets/icone-180.png"}" alt="" /><div class="titre"><b>${lieu}</b><small>${sous}</small></div>${bouton(icone("annuler"), "annuler", {}, { classe: "discret", nom: "Annuler la dernière modification", off: !annulable })}<span class="version">v${VERSION}</span>`;
-}
 export const nav = (etat, vue) =>
   [
     ["table", "table", "Table"],
@@ -89,14 +84,14 @@ function carteHeros(etat, h, photo) {
   const sorts = m.sortsDe(etat, h).length;
   const prets = h.prepares.filter((k) => k !== null);
   const restants = prets.filter((k) => !h.utilises.includes(k)).length;
-  const esprit = `${h.esprit}/${m.statsDe(h).esprit}`;
-  const puce = (i, t, o, nom) => bouton(html`${icone(i)}${t}`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
+  const esprit = html`${reste(h.esprit, m.statsDe(h).esprit)}/${m.statsDe(h).esprit}`;
+  const puce = (i, t, o, nom) => bouton(html`${icone(i)}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
-    puce("esprit", sorts || prets.length ? esprit : `Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.statsDe(h).esprit}`),
+    puce("esprit", sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.statsDe(h).esprit}`),
     sorts > 0 && puce("livre", `${sorts - h.lances.length}/${sorts}`, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
     prets.length > 0 && puce("etoile", `${restants}/${prets.length}`, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
-  const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}${h.pv}/${max}</span>${segments(max, h.pv)}</div>`;
+  const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}<span>${reste(h.pv, max)}/${max}</span></span>${segments(max, h.pv)}</div>`;
   return html`<article class="hq-carte c-${h.classe}${(etat.quete && !engage) || tombe || h.etat === "ko" ? " eteint" : ""}">
     ${bouton(portrait(h, photo, "table"), "ouvrir", { id: h.id, o: "fiche" }, { classe: "vers-fiche", nom: `Fiche de ${m.nomDe(h)}` })}
     ${engage && !tombe ? puceEtats(h) : ""}
@@ -124,7 +119,7 @@ export function table(etat, { photo }) {
   const debout = engages.filter((h) => h.etat !== "mort").length;
   const perdu = etat.quete && engages.every((h) => h.etat !== "ok");
   const compte = debout === engages.length ? `${debout} héros` : debout ? `${debout} survivant${debout > 1 ? "s" : ""}` : "Aucun survivant";
-  return html`<div class="ligne titre-page"><h1 class="hq-titre">La compagnie</h1><small>${compte}</small></div>${
+  return html`<div class="ligne titre-page"><h1 class="hq-titre">La compagnie</h1><small>${compte}<span class="version">v${VERSION}</span></small></div>${
     perdu ? html`<p class="bandeau">Plus aucun héros debout : la quête est perdue.</p>` : ""
   }<div class="hq-groupe">${g.map((h) => carteHeros(etat, h, photo))}</div>${
     etat.quete
@@ -135,7 +130,7 @@ export function table(etat, { photo }) {
 
 /* ---------- Héros ---------- */
 
-const enVie = (h) => html`${icone("coeur")}${h.pv}/${m.pvMax(h)}`;
+const enVie = (h) => html`${icone("coeur")}<span>${reste(h.pv, m.pvMax(h))}/${m.pvMax(h)}</span>`;
 export const bande = (etat, actif, photo, sous = enVie, dit = (h) => `${h.pv} PV sur ${m.pvMax(h)}`) =>
   html`<div class="hq-bande">${m.groupe(etat).map((h) =>
     bouton(html`${portrait(h, photo, "medaillon")}<span>${sous(h)}</span>`, "heros", { id: h.id }, { appuye: h.id === actif.id, nom: `${m.nomDe(h)}, ${dit(h)}` }))}</div>`;
@@ -146,17 +141,16 @@ export function heros(etat, { h, onglet, voie, photo }) {
   const ecu = blason(h.classe);
   return html`${bande(etat, h, photo)}
     <article class="hq-fiche c-${h.classe}">
-      <div class="banniere">${portrait(h, photo, "fiche")}${ruban(h, "h1")}
+      <div class="banniere">${portrait(h, photo, "fiche")}<div class="enseigne">${ruban(h, "h1")}${bouton(icone("plume"), "modifier", { id: h.id }, { classe: "discret", nom: `Modifier la fiche de ${m.nomDe(h)}` })}</div>
         <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? CLASSES[h.classe].nom + ", niveau " : "Niveau "}${m.niveau(h)}</p>
-        <div>${bouton(html`${icone("piece")}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div>
-        ${bouton(html`${icone("plume")}Modifier`, "modifier", { id: h.id }, { classe: "lien modifier" })}</div>
+        <div class="avoir">${bouton(html`${icone("piece")}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div></div>
       ${onglets(choix, o, "onglet")}
       <div class="volet">${{ fiche, sac, sorts, talents }[o](etat, h, voie)}</div>
     </article>`;
 }
 
 const jauge = (h, cle, nom, max) =>
-  html`<div class="jauge ${cle}"><span>${icone(cle === "pv" ? "coeur" : "esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${h[cle]} / ${max}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
+  html`<div class="jauge ${cle}"><span>${icone(cle === "pv" ? "coeur" : "esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${reste(h[cle], max)} / ${max}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
 
 function tableDes(h) {
   const c = m.combat(h);
@@ -270,11 +264,11 @@ export function lieu(etat, ui) {
   return etat.quete ? quete(etat) : ville(etat, ui);
 }
 
+const couverture = (boite) => `assets/campagnes/${boite}.webp`;
 // Affiche d'une quête : décor de la campagne, étendard au numéro de la quête, titre.
 export function affiche(ref, titre, balise = "h2") {
   const q = QUETES[ref];
-  const decor = theme.imageTheme(q?.boite === "delthrak" ? "delthrak" : "depart");
-  return html`<div class="affiche${decor ? " decor" : ""}">${decor ? html`<img src="${decor}" alt="" />` : ""}${q ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : "Quête libre"}${q ? html`<small>Quête ${q.n} sur ${toutes(q.boite).length}</small>` : ""}</p>`;
+  return html`<div class="affiche"><img src="${theme.imageTheme(q?.boite === "delthrak" ? "delthrak" : "depart") || couverture(q?.boite ?? "base")}" alt="" />${q ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : "Quête libre"}${q ? html`<small>Quête ${q.n} sur ${toutes(q.boite).length}</small>` : ""}</p>`;
 }
 const toutes = (boite) => Object.entries(QUETES).filter(([, q]) => q.boite === boite);
 
@@ -327,20 +321,21 @@ export function carnet(etat) {
   return html`<h1 class="hq-titre">Carnet de campagne</h1>${Object.entries(BOITES).map(([b, nom]) => {
       const n = reussies(etat, b);
       const total = toutes(b).length;
-      const image = theme.imageTheme(b);
-      return bouton(html`${image ? html`<img src="${image}" alt="" />` : icone("carnet")}<span class="ligne"><b>${nom}</b><b>${n} / ${total}</b></span>${segments(total, n)}`, "campagne", { b }, { classe: "hq-campagne", nom: `${nom}, ${n} quêtes réussies sur ${total}` });
+      return bouton(html`<img src="${theme.imageTheme(b) || couverture(b)}" alt="" /><span class="ligne"><b>${nom}</b><b>${n} / ${total}</b></span>${segments(total, n)}`, "campagne", { b }, { classe: "hq-campagne", nom: `${nom}, ${n} quêtes réussies sur ${total}` });
     })}
+    <h2>Sauvegarde</h2><p class="aide">Un seul fichier avec tout : héros, or, XP, équipement, talents, quêtes jouées et photos.${retard > 0 ? ` ${retard} quête${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
+    ${bouton(html`${icone("exporter")}Exporter ma sauvegarde`, "exporter", {}, { classe: "large copie" })}${bouton(html`${icone("importer")}Importer une sauvegarde`, "importer", {}, { classe: "large copie" })}<p class="aide centre" id="copie-faite" role="status"></p>
     <h2>Quêtes jouées</h2>${
       etat.journal.length
         ? html`<ul class="journal">${etat.journal.map((l, i) => html`<li>${bouton(html`${icone(l.victoire ? "ok" : "croix")}<b>${l.titre}</b><small>${l.victoire ? "Victoire" : "Échec"}</small>${icone("suite")}`, "compteRendu", { i }, { classe: l.victoire ? "gagne" : "" })}</li>`)}</ul>`
         : html`<p class="vide">Les bilans de quête s’écriront ici.</p>`
     }${tombes.length ? html`<h2>Tombés au combat</h2><ul class="liste">${tombes.map((h) => rangee(m.nomDe(h), `${CLASSES[h.classe].nom}, niveau ${m.niveau(h)}, ${h.victoires} victoire${h.victoires > 1 ? "s" : ""}`, ""))}</ul>` : ""}
-    <h2>Sauvegarde</h2><p class="aide">Campagne enregistrée sur cet appareil.${retard > 0 ? ` ${retard} quête${retard > 1 ? "s" : ""} jouée${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
-    <div class="deux">${bouton(html`${icone("exporter")}Exporter`, "exporter")}${bouton(html`${icone("importer")}Importer`, "importer", {}, { nom: "Importer une sauvegarde" })}</div>
     ${bouton(html`${icone("reglages")}<b>Réglages de campagne</b>${icone("suite")}`, "reglages", {}, { classe: "reglages" })}
-    <h2>Habillage</h2><p class="aide">Deux fichiers indépendants, gardés sur ce téléphone. Ils ne touchent jamais à la campagne.</p>
-    <div class="pack"><p>Thème Compagnon<small>${theme.actif() ? "Installé : logo, décors et portraits." : "Logo, décors et portraits. Fichier Theme-Compagnon.json."}</small></p>${theme.actif() ? bouton("Retirer le thème", "sansTheme") : bouton("Importer le thème", "importer")}</div>
-    <div class="pack"><p>Illustrations HQEE<small>${actives() ? "Installées : objets, sorts et talents, par Genseric." : "Objets, sorts et talents, par Genseric. Fichier Illustrations-HQEE.json."}</small></p>${actives() ? bouton("Retirer les illustrations", "sansIllustrations") : bouton("Importer les illustrations", "importer")}</div>
     <h2>Version</h2><p class="aide">HeroSheet ${VERSION}, du ${PUBLIEE}. Les mises à jour s’installent seules quand il y a du réseau.</p>${bouton("Chercher une mise à jour", "majApp", {}, { classe: "large" })}
-    <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu. Portraits des héros : HeroQuest, © Hasbro.</p>`;
+    <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu. Illustrations : HeroQuest, © Hasbro.</p>`;
 }
+
+// Images facultatives du joueur : deux fichiers indépendants, gardés sur l'appareil.
+export const packs = () =>
+  html`<div class="pack"><p>Illustrations HQEE<small>${actives() ? "Installées : objets, sorts et talents, par Genseric." : "Une image par objet, sort et talent, par Genseric."}</small></p>${actives() ? bouton("Retirer", "sansIllustrations", {}, { nom: "Retirer les illustrations" }) : bouton("Importer", "importer", {}, { nom: "Importer les illustrations" })}</div>
+    <div class="pack"><p>Thème Compagnon<small>${theme.actif() ? "Installé : autres décors et portraits." : "Autres décors et portraits."}</small></p>${theme.actif() ? bouton("Retirer", "sansTheme", {}, { nom: "Retirer le thème" }) : bouton("Importer", "importer", {}, { nom: "Importer le thème" })}</div>`;

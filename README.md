@@ -2,16 +2,20 @@
 
 Fiches de héros et carnet de campagne en français, pour jouer à HeroQuest avec un iPhone posé à côté du plateau. Un seul téléphone suit tout le groupe. L’application officielle sur iPad garde le rôle de Zargon ; les deux ne communiquent pas.
 
-Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) viennent des livrets du jeu et appartiennent à Hasbro.
+Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu et appartiennent à Hasbro.
 
 ## Ce que fait l’app
 
 - **Table** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
-- **Carnet** : quêtes jouées, copies de sauvegarde, réglages (mort Standard, Héroïque ou Saga), habillage.
+- **Carnet** : campagnes, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
 
-L’habillage tient en deux fichiers facultatifs et indépendants, importés depuis le Carnet et gardés sur l’appareil : le thème Compagnon (logo, décors, portraits) et les illustrations HQEE (objets, sorts, talents). Ils n’entrent ni dans les sauvegardes, ni dans le cache de l’app, ni dans ce dépôt.
+La sauvegarde exportée tient dans un seul fichier : héros, or, XP, équipement, talents, quêtes jouées et photos.
+
+Rien ne s’annule et aucun message ne surgit : un geste définitif (jeter, vendre, mourir, recommencer…) demande d’abord confirmation.
+
+L’app est complète telle quelle. Deux fichiers d’images facultatifs et indépendants s’importent depuis les réglages de campagne et restent sur l’appareil : le thème Compagnon (décors, portraits) et les illustrations HQEE (objets, sorts, talents). Ils n’entrent ni dans les sauvegardes, ni dans le cache de l’app, ni dans ce dépôt.
 
 Tout reste sur l’appareil. Aucun compte, aucun service externe. L’app fonctionne hors ligne après la première ouverture.
 
@@ -41,13 +45,14 @@ npm test
 | `js/vues.js` | Écrans |
 | `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
-| `js/version.js` | Numéro affiché en haut de l’écran, à augmenter à chaque publication |
+| `js/version.js` | Numéro affiché sur la Table et dans le Carnet, à augmenter à chaque publication |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |
 
 À respecter :
 
 - Ne jamais renommer une clé de `donnees.js` ni réordonner les talents : les sauvegardes s’en servent.
+- Ne rien écrire sous l’heure : iOS floute le haut de l’écran jusqu’à une vingtaine de points sous la zone sûre (`--tete` dans `style.css`).
 - Garder l’import des sauvegardes de La Guilde (versions 1 et 2).
 - Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact.
 - Ne pas déposer ici de scans, de photos de cartes, de thème, de pack d’illustrations ni de sauvegardes personnelles.

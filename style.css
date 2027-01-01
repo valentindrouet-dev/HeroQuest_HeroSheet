@@ -1,7 +1,7 @@
 @font-face { font-family: "Guilde Bastion"; font-weight: 700; font-display: swap; src: url(assets/polices/GuildeBastion-Bold.woff2) format("woff2"); }
 @font-face { font-family: "Guilde Chronique"; font-weight: 700; font-display: swap; src: url(assets/polices/GuildeChronique-Bold.woff2) format("woff2"); }
 
-/* Les variables --hq-bandeau, --hq-etendard, --hq-fond-tete, --hq-metal et --hq-parchemin
+/* Les variables --hq-bandeau, --hq-etendard, --hq-metal et --hq-parchemin
    sont posées sur body par js/app.js quand le thème du joueur est installé. */
 :root {
   color-scheme: light;
@@ -11,24 +11,27 @@
   --hq-bord: #7b4a2a;
   --hq-rouge: #7d201a;
   --hq-vie: #9a2c20;
+  --hq-perdu: #cf1410;
   --hq-esprit: #31577a;
   --hq-vert: #2f5d43;
   --hq-ivoire: #fff6df;
   --hq-onglet: #f0d7aa;
-  --hq-nuit: #191514;
   --hq-or: #e6b76c;
   --hq-ui: "Guilde Bastion", system-ui, sans-serif;
   --hq-texte: "Guilde Chronique", Georgia, serif;
+  --hq-bandeau: url(assets/ruban.webp);
   --velin: url(assets/velin.webp);
   --double-filet: linear-gradient(90deg, transparent, #a86f4a 30% 70%, transparent) top / 100% 1px no-repeat,
     linear-gradient(#a86f4a, #a86f4a) bottom / 64% 1px no-repeat;
   --haut: env(safe-area-inset-top, 0px);
   --bas: env(safe-area-inset-bottom, 0px);
+  /* iOS floute l'écran sous l'heure, et encore une vingtaine de points plus bas : rien n'y est écrit. */
+  --tete: max(14px, calc(var(--haut) * 1.42));
   --nav: 54px;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-html { scroll-padding-block: calc(70px + var(--haut)) calc(var(--nav) + var(--bas) + 72px); background: var(--hq-nuit); -webkit-text-size-adjust: 100%; }
+html { scroll-padding-block: calc(var(--tete) + 8px) calc(var(--nav) + var(--bas) + 16px); background: #ded4b5; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0 auto;
   max-width: 560px;
@@ -150,33 +153,9 @@ label.ligne select { width: auto; min-width: 130px; margin: 0; }
 .onglets > :focus-visible, .onglets label:focus-within { outline-offset: -4px; outline-color: #fff; }
 
 /* ---------- Cadre ---------- */
-#tete {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: calc(53px + var(--haut));
-  padding: var(--haut) 6px 9px 14px;
-  background: var(--hq-fond-tete, none) bottom / auto 100%, var(--hq-nuit);
-  border-bottom: 2px solid #ae7430;
-  box-shadow: 0 1px #f9d99c;
-  color: #fff3d8;
-}
-#tete > img { flex: none; }
-.logo { width: clamp(92px, 33vw, 134px); margin-right: -4px; }
-.blason { width: 38px; height: 38px; border-radius: 4px; object-fit: cover; }
-.titre { flex: 1; padding-left: 13px; border-left: 1px solid #9c6c37; }
-.titre b { display: block; font-size: 1.125rem; line-height: 1.15; }
-.titre small { margin-top: 1px; color: #f0d9b0; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tete button { color: var(--hq-or); padding-bottom: 10px; }
-#tete button .ic { width: 24px; height: 24px; }
-.version { position: absolute; right: 6px; bottom: 2px; width: 44px; text-align: center; font-size: 0.75rem; color: #cdb692; pointer-events: none; }
-
-#page { padding: 12px 12px 0; }
-/* De quoi faire défiler le dernier bouton au-dessus du message temporaire. */
-#page:not(:has(> .hq-groupe)) { padding-bottom: 54px; }
+/* Voile de parchemin sous l'heure quand la page défile. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 2; height: calc(var(--haut) + 6px); background: linear-gradient(#ded4b5 75%, #ded4b500); pointer-events: none; }
+#page { padding: var(--tete) 12px 0; }
 #nav {
   position: fixed;
   bottom: 0;
@@ -195,30 +174,6 @@ label.ligne select { width: auto; min-width: 130px; margin: 0; }
 #nav [aria-current] { color: var(--hq-rouge); }
 #nav [aria-current]::before { content: ""; position: absolute; top: -1px; width: 68px; height: 7px; background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 3px, calc(50% + 5px) 3px, 50% 100%, calc(50% - 5px) 3px, 0 3px); }
 #nav :focus-visible { outline-offset: -3px; }
-
-#bulle:not(:empty) {
-  position: fixed;
-  bottom: calc(var(--nav) + 12px + var(--bas));
-  left: 50%;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  transform: translateX(-50%);
-  padding: 2px 6px 2px 16px;
-  border: 1px solid #ae7430;
-  border-radius: 5px;
-  background: var(--hq-nuit);
-  color: #fff3d8;
-  box-shadow: 0 4px 14px #2c201980;
-}
-/* Un appui traverse le message, sauf sur son bouton. */
-#bulle { pointer-events: none; }
-#bulle button { pointer-events: auto; }
-#bulle span { padding: 9px 10px 9px 0; }
-#bulle button { border: 0; background: none; color: var(--hq-or); }
 
 /* Parchemin des cartes, des fiches et des fenêtres. */
 .hq-carte, .hq-fiche, .feuille, .carte, .mission {
@@ -239,7 +194,7 @@ dialog {
   height: 100dvh;
   max-height: none;
   margin: 0 auto;
-  padding: calc(12px + var(--haut)) 14px calc(14px + var(--bas));
+  padding: max(12px, var(--tete)) 14px calc(14px + var(--bas));
   border: 0;
   background: none;
   color: inherit;
@@ -247,7 +202,7 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog[open] { display: flex; }
-dialog:has(.ornee) { padding-top: calc(42px + var(--haut)); }
+dialog:has(.ornee) { padding-top: calc(34px + var(--tete)); }
 dialog::backdrop { background: #120806a6; }
 .feuille { position: relative; width: 100%; margin: auto; padding: 18px 18px 20px; }
 .feuille > h2 { margin: 0 40px; padding-bottom: 14px; font: 700 1.5rem/1.2 var(--hq-texte); text-align: center; overflow-wrap: anywhere; }
@@ -279,14 +234,12 @@ dialog::backdrop { background: #120806a6; }
 .c-explorateur { --classe: #535e14; }
 
 .hq-visuel { display: block; width: 100%; object-fit: cover; }
-.figure { background: radial-gradient(circle at 50% 40%, #f7e0a8, #e2b972); }
-.table.hq-visuel { aspect-ratio: 1.67; max-height: clamp(72px, 12.6dvh, 124px); object-position: 50% 0; }
-.table.figure { transform: scale(1.2); transform-origin: 56% 0; }
+.figure { background: radial-gradient(circle at 50% 35%, #fbe9bb, #e3bd78 75%, #cf9f58); }
+.table.hq-visuel { height: clamp(74px, calc(36dvh - 198px), 148px); object-position: 50% 24%; }
 .table.decor { object-position: 50% 25%; }
 .table.photo { object-position: 50% 30%; }
 .medaillon { width: clamp(46px, 14.2vw, 60px); aspect-ratio: 1; border-radius: 50%; }
 .medaillon:not(.decor) { border: 3px solid #c98f2c; box-shadow: inset 0 0 0 1px #6b4410, 0 0 0 1px #7a5014; }
-.medaillon.figure { object-position: 50% 0; }
 .vignette { width: 48px; height: 48px; flex: none; object-fit: cover; border: 1px solid var(--hq-bord); border-radius: 4px; box-shadow: 0 0 0 2px #e9c98a inset; }
 
 .hq-nom {
@@ -306,8 +259,9 @@ dialog::backdrop { background: #120806a6; }
   pointer-events: none;
 }
 .hq-nom.long { min-height: 56px; margin-top: -30px; padding: 7px 11% 20px; font-size: min(0.875rem, 3.9vw); }
-body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10px; border: 1px solid var(--hq-bord); border-radius: 3px; background: linear-gradient(#fff8e6, #f3dfb8); box-shadow: 0 2px 3px #44200633; }
 
+.reste { font-weight: inherit; }
+.perdu { color: var(--hq-perdu); }
 .hq-segments { display: flex; gap: 2px; }
 .hq-segments i { flex: 1; height: 4px; border-radius: 1px; background: #c9bb9f; }
 .hq-segments .plein { background: var(--hq-vie); }
@@ -315,17 +269,18 @@ body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10
 
 /* ---------- Table ---------- */
 .titre-page { align-items: baseline; padding: 0 4px; margin-bottom: 9px; }
+.version { margin-left: 9px; opacity: 0.75; font-size: 0.75rem; }
 .hq-groupe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
 .hq-groupe + .hq-action { width: calc(100% - 8px); margin: clamp(12px, 3.1dvh, 27px) auto 0; }
 .hq-carte { position: relative; display: flex; flex-direction: column; }
 .vers-fiche { display: block; padding: 0; border: 0; border-radius: 5px 5px 0 0; background: none; overflow: hidden; }
 .eteint .vers-fiche img { filter: brightness(0.55) saturate(0.7); }
-.hq-jauge { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 5px; margin: 0 8px; color: var(--hq-rouge); }
+.hq-jauge { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 5px; margin: 0 8px; }
 .valeur { display: grid; gap: 6px; font-size: 1.25rem; line-height: 1; }
 .valeur > span:first-child { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
-.valeur .ic { width: 15px; height: 15px; }
+.valeur .ic { width: 15px; height: 15px; color: var(--hq-vie); }
 .large-pv { font-size: 1rem; }
-.hq-jauge.tombe { grid-template-columns: 1fr 1fr; min-height: 44px; font-size: 1.0625rem; text-align: center; }
+.hq-jauge.tombe { grid-template-columns: 1fr 1fr; min-height: 44px; color: var(--hq-rouge); font-size: 1.0625rem; text-align: center; }
 .hq-jauge.tombe .valeur { padding-inline: 8px; }
 .hq-des { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 9px 0; border: 1px solid var(--hq-bord); border-radius: 2px; background: #fef7dd; font-size: 1.0625rem; }
 .hq-des > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; }
@@ -336,7 +291,7 @@ body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10
 .puce::after { content: ""; position: absolute; inset: -4px 0; }
 .puce .ic { width: 16px; height: 16px; color: #6a3d24; }
 .puce:first-child .ic { color: var(--hq-esprit); }
-.puce:nth-child(3) .ic, .puce:last-child .pleine:not(:only-child) { color: var(--hq-rouge); }
+.puce:not(:first-child) .pleine { color: var(--hq-rouge); }
 
 /* Le bouton garde 44 px de haut, seule l'étiquette se voit. */
 .etats { padding: 5px; border: 0; background: none; align-items: flex-start; }
@@ -357,32 +312,34 @@ body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10
 .bandeau { margin-bottom: 10px; padding: 11px 12px; border-radius: 5px; background: #85241b; color: var(--hq-ivoire); text-align: center; }
 
 /* ---------- Héros ---------- */
-.hq-bande { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; margin: -10px 0 10px; }
+.hq-bande { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; margin: -6px 0 9px; }
 .hq-bande button { flex-direction: column; gap: 0; padding: 4px 0 0; border: 0; background: none; color: var(--hq-encre); font-size: 0.9375rem; }
 .hq-bande button > span { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 58px; min-height: 22px; margin-top: -9px; padding: 1px 6px; border: 1px solid var(--hq-bord); border-radius: 4px; background: var(--hq-ivoire); }
 .hq-bande button > span .ic { width: 13px; height: 13px; color: var(--hq-rouge); }
-.hq-bande [aria-pressed="true"] > span { background: #85241b; border-color: #c98f2c; color: var(--hq-ivoire); }
-.hq-bande [aria-pressed="true"] > span .ic { color: #ffd9a0; }
+.hq-bande [aria-pressed="true"] > span { border-color: var(--hq-rouge); box-shadow: 0 0 0 1px var(--hq-rouge); }
 .hq-bande [aria-pressed="true"] .medaillon { width: clamp(50px, 15.6vw, 66px); box-shadow: 0 0 0 2px #f6e6c0, 0 0 0 4px var(--hq-rouge); }
 
 .hq-fiche { overflow: hidden; }
 .hq-fiche > .onglets { border-width: 1px 0; border-radius: 0; }
-.banniere { position: relative; display: grid; align-content: start; justify-items: start; min-height: 150px; padding: 12px 10px 0 14px; background: #f0d5a1; }
+.banniere { position: relative; display: grid; align-content: start; justify-items: start; min-height: 112px; padding: 9px 10px 0 12px; background: #f0d5a1; }
 .banniere > :not(.fiche) { position: relative; }
-.fiche { position: absolute; top: 0; right: 0; width: 64%; height: 100%; object-position: 50% 15%; mask-image: linear-gradient(90deg, transparent, #000 32%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); }
-.fiche.figure { background: none; object-fit: contain; object-position: 100% 100%; mask-image: none; -webkit-mask-image: none; }
-.banniere .hq-nom { width: min(178px, 52%); margin: 0 0 4px -4px; padding-inline: 20px; font-size: 1.1875rem; }
-.banniere .hq-nom.long { margin-top: -4px; font-size: 0.9375rem; }
+.fiche { position: absolute; top: 0; right: 0; width: 60%; height: 100%; object-position: 50% 22%; mask-image: linear-gradient(90deg, transparent, #000 32%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); }
+.fiche.figure { background: none; }
+.enseigne { display: flex; align-items: flex-start; width: 100%; }
+.enseigne button { margin: -5px 0 -6px -3px; }
+.enseigne button::before { content: ""; position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fff6dfd9; box-shadow: 0 0 0 1px #b28b6099; }
+.enseigne .ic { position: relative; width: 21px; height: 21px; color: var(--hq-rouge); }
+.banniere .hq-nom { width: min(178px, 52%); flex: none; margin: 0 0 1px -4px; padding-inline: 20px; font-size: 1.1875rem; }
+.banniere .hq-nom.long { margin: -5px 0 -6px -4px; font-size: 0.9375rem; }
 .niveau { display: flex; align-items: center; gap: 7px; max-width: 52%; color: var(--hq-rouge); font-size: 1.0625rem; }
 .niveau img { width: 24px; height: 24px; border-radius: 3px; object-fit: cover; }
-.banniere > div { display: flex; gap: 18px; margin-block: -7px -18px; }
+.avoir { display: flex; gap: 18px; margin-top: -6px; }
 .banniere .lien { font-size: 0.9375rem; color: var(--hq-encre); }
 .banniere .lien .ic { width: 16px; height: 16px; color: var(--hq-brun); }
 .banniere .xp .ic { width: 14px; height: 14px; color: var(--hq-rouge); }
-.banniere .modifier { color: var(--hq-brun); }
 .volet { padding: 2px 12px 9px; }
 
-.jauge { display: grid; grid-template-columns: minmax(0, 1fr) 44px 87px 44px; align-items: center; min-height: 57px; padding: 0 2px; text-align: center; }
+.jauge { display: grid; grid-template-columns: minmax(0, 1fr) 44px 87px 44px; align-items: center; min-height: 52px; padding: 0 2px; text-align: center; }
 .jauge > span { margin-right: 22px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 9px; font-size: 1.0625rem; text-align: left; }
 .jauge > span > .ic { width: 17px; height: 17px; color: var(--hq-vie); }
 .jauge.esprit > span > .ic { color: var(--hq-esprit); }
@@ -396,7 +353,7 @@ body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10
 .trio dd + dd { min-height: 0; margin-top: -6px; padding-bottom: 5px; }
 .trio .ic { color: var(--hq-rouge); }
 .conduites li + li { background: var(--double-filet); background-position: top, 50% 3px; }
-.conduites button { display: flex; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: none; gap: 9px; text-align: left; }
+.conduites button { display: flex; width: 100%; min-height: 46px; padding: 4px 2px; border: 0; background: none; gap: 9px; text-align: left; }
 .conduites span { flex: none; color: var(--hq-rouge); }
 .conduites i { flex: 1; min-width: 12px; height: 2px; margin-top: 9px; background: radial-gradient(circle, #a8764f 45%, transparent 50%) 0 / 5px 2px; }
 .conduites b { text-align: right; }
@@ -435,7 +392,7 @@ body:not(.theme) .hq-nom { min-height: 32px; margin-bottom: 6px; padding: 5px 10
 /* ---------- Quête et départ ---------- */
 .affiche { position: relative; display: grid; justify-items: center; }
 .affiche img { width: 100%; aspect-ratio: 2.35; object-fit: cover; border-radius: 4px; }
-.affiche.decor .etendard { margin-top: -46px; }
+.affiche .etendard { margin-top: -46px; }
 .affiche + .hq-recit { padding: 10px 40px 0; }
 .hq-fiche.volet { padding-bottom: 16px; }
 .hq-fiche > .affiche { margin: -4px -12px 0; }
@@ -464,7 +421,7 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
   justify-content: flex-end;
   gap: 12px;
   width: 100%;
-  min-height: 126px;
+  min-height: 148px;
   margin-top: 13px;
   padding: 12px 13px 15px;
   overflow: hidden;
@@ -476,9 +433,8 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
   font-size: 1.0625rem;
 }
 .hq-titre + .hq-campagne { margin-top: 20px; }
-.hq-campagne > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 94px; object-fit: cover; object-position: 50% 20%; }
-.hq-campagne::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 30%, #180b07 74%); }
-.hq-campagne > .ic { position: absolute; right: 12px; top: 10px; z-index: -1; width: 62px; height: 62px; stroke-width: 1; color: #b9894a80; }
+.hq-campagne > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 122px; object-fit: cover; }
+.hq-campagne::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 36%, #180b07e6 72%, #180b07 82%); }
 .hq-campagne b { text-shadow: 0 1px 3px #000c; }
 .hq-campagne .hq-segments { gap: 3px; }
 .hq-campagne .hq-segments i { height: 10px; background: #6f6055b3; }
@@ -493,7 +449,7 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
 .journal .ic { width: 20px; height: 20px; color: var(--hq-rouge); }
 .journal .gagne .ic:first-child { color: var(--hq-vert); }
 .journal .ic:last-child, .reglages .ic:last-child { width: 15px; height: 15px; color: var(--hq-brun); }
-.deux .ic { color: var(--hq-rouge); }
+.copie .ic { color: var(--hq-rouge); }
 .reglages { width: 100%; min-height: 52px; margin-top: 8px; padding: 4px 8px 4px 4px; gap: 12px; border: 0; background: none; }
 .reglages b { flex: 1; text-align: left; }
 .reglages .ic:first-child { color: var(--hq-brun); }
@@ -502,8 +458,6 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
 
 @media (max-width: 359px) {
   #page { padding-inline: 8px; }
-  #tete { gap: 10px; padding-left: 10px; }
-  .titre { padding-left: 10px; }
   .hq-groupe { column-gap: 6px; }
   .hq-nom { font-size: 1rem; }
   .hq-nom.long { font-size: 0.8125rem; }
@@ -518,7 +472,7 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
   .jauge { grid-template-columns: minmax(0, 1fr) 44px 62px 44px; }
   .jauge > span { margin-right: 10px; }
   .jauge b { font-size: 1.125rem; }
-  .banniere > div { gap: 12px; }
+  .avoir { gap: 12px; }
   .equipe label { font-size: 0.75rem; }
   .conduites button { font-size: 0.9375rem; gap: 6px; }
   .feuille { padding-inline: 14px; }

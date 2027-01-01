@@ -6,7 +6,7 @@ import * as vues from "./vues.js";
 import * as illustrations from "./illustrations.js";
 import * as theme from "./theme-local.mjs";
 import { VERSION } from "./version.js";
-import { $, html, icone, bouton, onglets, bulle, ouvrir, fermer } from "./ui.js";
+import { $, html, icone, bouton, onglets, annoncer, ouvrir, fermer } from "./ui.js";
 
 const CLE = "herosheet-v3";
 const CLE_UI = "herosheet-ui";
@@ -49,7 +49,6 @@ function demarrer() {
 }
 
 let etat = demarrer();
-const passe = []; // [libellé, état d'avant]
 let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie" };
 try {
   const u = JSON.parse(lire(CLE_UI));
@@ -77,7 +76,7 @@ const voieDe = (h) => ui.voies[h.classe] ?? Math.floor((TALENTS[h.classe]?.conse
 
 // Décors du thème utilisés par style.css. Sans thème, la feuille garde ses fonds dessinés.
 function actualiserDecor() {
-  for (const cle of ["bandeau", "etendard", "fond-tete", "metal", "parchemin"]) {
+  for (const cle of ["bandeau", "etendard", "metal", "parchemin"]) {
     const url = theme.imageTheme(cle);
     if (url) document.body.style.setProperty("--hq-" + cle, `url("${url}")`);
     else document.body.style.removeProperty("--hq-" + cle);
@@ -89,10 +88,10 @@ function afficher() {
   const vise = document.activeElement?.dataset ?? {};
   if (!etat.groupe.includes(ui.h)) ui.h = etat.groupe[0];
   const h = actuel();
-  $("tete").innerHTML = vues.tete(etat, passe.length > 0, h.classe);
   $("nav").innerHTML = vues.nav(etat, ui.vue).join("");
   $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo });
   if ($("reseau")) $("reseau").textContent = reseau;
+  if ($("copie-faite")) $("copie-faite").textContent = copieFaite;
   // L'écran vient d'être réécrit : le bouton utilisé garde le focus (clavier, VoiceOver).
   if (vise.action)
     [...document.querySelectorAll("[data-action]")].find((b) => b.dataset.action === vise.action && b.dataset.args === vise.args)?.focus({ preventScroll: true });
@@ -105,20 +104,23 @@ function aller(changements) {
   scrollTo(0, 0);
 }
 
-// Toute modification passe ici : copie pour l'annulation, sauvegarde, affichage.
-function modifier(libelle, action, { discret = false } = {}) {
-  passe.push([libelle, structuredClone(etat)]);
-  if (passe.length > 40) passe.shift();
+// Toute modification passe ici : sauvegarde, affichage, annonce pour VoiceOver.
+// Rien ne surgit à l'écran et rien ne s'annule : ce qui ne se reprend pas à la main demande d'abord confirmation.
+function modifier(libelle, action) {
   const suite = action();
-  enregistrer();
+  copieFaite = "";
   fermer();
   afficher();
-  if (!discret) bulle(libelle, true);
+  annoncer(libelle);
+  enregistrer(); // en dernier : son alerte doit rester ouverte
   return suite;
 }
 function enregistrer() {
-  if (!ecrire(CLE, JSON.stringify(etat))) bulle("Stockage plein ou bloqué. Exporte ta campagne.");
+  if (ecrire(CLE, JSON.stringify(etat))) return;
+  ouvrir("Sauvegarde impossible", html`<p>Le stockage de ce téléphone est plein ou bloqué. Exporte ta campagne depuis le Carnet avant de continuer.</p>`);
 }
+
+let copieFaite = ""; // affiché sous les boutons de sauvegarde, jusqu'au prochain changement
 
 const confirmer = (titre, texte, oui, action, args) =>
   ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "hq-metal" })}${bouton("Retour", "fermer", {}, { classe: "large" })}`);
@@ -147,15 +149,6 @@ function soinsAllies(h) {
 
 const actions = {
   fermer,
-  annuler() {
-    const precedent = passe.pop();
-    if (!precedent) return;
-    etat = precedent[1];
-    enregistrer();
-    fermer();
-    afficher();
-    bulle("Annulé : " + precedent[0]);
-  },
 
   /* Navigation */
   vue: ({ v }) => aller({ vue: v }),
@@ -174,12 +167,12 @@ const actions = {
   /* Points de vie et états */
   pv({ id, d }) {
     const h = H(id);
-    const tombe = modifier(`${m.nomDe(h)} : ${vues.signe(d)} PV`, () => m.changerPv(h, d), { discret: true });
+    const tombe = modifier(`${m.nomDe(h)} : ${vues.signe(d)} PV`, () => m.changerPv(h, d));
     if (tombe && m.enQuete(etat, h)) actions.zero({ id });
   },
   esprit({ id, d }) {
     const h = H(id);
-    modifier(`${m.nomDe(h)} : ${vues.signe(d)} Esprit`, () => m.changerEsprit(h, d), { discret: true });
+    modifier(`${m.nomDe(h)} : ${vues.signe(d)} Esprit`, () => m.changerEsprit(h, d));
   },
   zero({ id }) {
     const h = H(id);
@@ -196,7 +189,7 @@ const actions = {
         h.etat === "ko" ? soinsAllies(h)
         : standard ? bouton("Mort du héros", "mort", { id }, { classe: "hq-metal" })
         : bouton("Hors-combat", "ko", { id }, { classe: "hq-metal" })
-      }${h.etat === "ko" ? "" : bouton("Erreur de saisie, annuler", "annuler", {}, { classe: "large" })}`,
+      }`,
     );
   },
   ko({ id }) {
@@ -206,6 +199,10 @@ const actions = {
   tourKo({ id }) {
     const h = H(id);
     if (h.crane) return actions.mort({ id });
+    ouvrirPour(h, "Début de son tour", html`<p>${m.nomDe(h)} prend un crâne. Sans soin avant son prochain tour, ${m.nomDe(h)} meurt.</p>${bouton("Prendre un crâne", "crane", { id }, { classe: "hq-metal" })}`);
+  },
+  crane({ id }) {
+    const h = H(id);
     modifier(`${m.nomDe(h)} prend un crâne`, () => m.tourHorsCombat(h));
   },
   mort({ id }) {
@@ -229,6 +226,10 @@ const actions = {
     );
   },
   remplacer({ id }) {
+    const h = H(id);
+    confirmer("Nouveau personnage", `${m.nomDe(h)} quitte le groupe pour de bon${h.sac.length || h.or ? ", avec les affaires restées sur sa fiche" : ""}. Un nouveau héros de la même classe prend sa place au niveau 1.`, "Remplacer", "remplacerOui", { id });
+  },
+  remplacerOui({ id }) {
     const h = H(id);
     modifier("Un nouveau héros rejoint le groupe", () => m.remplacer(etat, h));
   },
@@ -349,9 +350,16 @@ const actions = {
     modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.donner(h, v, o));
   },
   vendre({ id, o }) {
+    const x = m.infos(H(id).sac.find((y) => y.id === o));
+    confirmer(x.nom, `Vendre cet objet pour ${x.valeur} PO ?`, "Vendre", "vendreOui", { id, o });
+  },
+  vendreOui({ id, o }) {
     modifier("Objet vendu", () => m.vendre(H(id), o));
   },
   jeter({ id, o }) {
+    confirmer(m.infos(H(id).sac.find((y) => y.id === o)).nom, "Cet objet quitte le sac sans rien rapporter.", "Jeter", "jeterOui", { id, o });
+  },
+  jeterOui({ id, o }) {
     modifier("Objet retiré du sac", () => m.retirerObjet(H(id), o));
   },
   boire({ id, o, vers = id }) {
@@ -398,7 +406,7 @@ const actions = {
     ouvrirPour(
       h,
       "Bourse",
-      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${icone("piece")}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
+      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${icone("piece")}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><p class="erreur centre" id="erreur" role="alert"></p><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
     );
   },
   montant({ d }) {
@@ -409,7 +417,7 @@ const actions = {
     const x = OBJETS[ref];
     ouvrir(
       x.nom,
-      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
+      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${[vues.detailObjet(x), x.texte].filter(Boolean).join(". ")}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<p class="erreur" id="erreur" role="alert"></p><button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
     );
   },
 
@@ -420,7 +428,7 @@ const actions = {
     const libres = [...new Set(etat.journal.filter((l) => !QUETES[l.ref]).map((l) => l.titre))];
     ouvrir(
       "Partir en quête",
-      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : `${h.pv}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
+      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : html`${vues.reste(h.pv, m.pvMax(h))}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
     );
   },
   bilan() {
@@ -434,12 +442,18 @@ const actions = {
     majBilan();
   },
   halte() {
+    confirmer("Faire halte", "Le groupe récupère PV, Esprit, sorts et talents, et la quête suivante ne s’enchaîne plus.", "Faire halte", "halteOui");
+  },
+  halteOui() {
     modifier("Le groupe fait halte", () => {
       etat.enchaine = null;
       m.groupe(etat).filter((h) => h.etat !== "mort").forEach(m.reposer);
     });
   },
   repos() {
+    confirmer("Repos du groupe", "Les héros en vie récupèrent PV, Esprit, sorts et talents.", "Se reposer", "reposOui");
+  },
+  reposOui() {
     modifier("Le groupe a récupéré", () => m.groupe(etat).filter((h) => h.etat !== "mort").forEach(m.reposer));
   },
 
@@ -481,12 +495,12 @@ const actions = {
   reglages() {
     ouvrir(
       "Réglages de campagne",
-      html`<h3>Mort d’un héros</h3>${onglets(Object.entries(MODES).map(([v, x]) => [v, x.nom]), etat.mode, "mode")}<p>${MODES[etat.mode].texte}</p><h3>Progression</h3>${bouton("Règles de progression", "regles", {}, { classe: "large" })}${bouton("Repos du groupe", "repos", {}, { classe: "large", off: !!etat.quete })}<h3>Remise à zéro</h3><p class="aide">Efface les héros, l’or et le carnet. L’application demande confirmation.</p>${bouton("Nouvelle campagne", "nouvelle", {}, { classe: "large danger" })}`,
+      html`<h3>Mort d’un héros</h3>${onglets(Object.entries(MODES).map(([v, x]) => [v, x.nom]), etat.mode, "mode")}<p>${MODES[etat.mode].texte}</p><h3>Progression</h3>${bouton("Règles de progression", "regles", {}, { classe: "large" })}${bouton("Repos du groupe", "repos", {}, { classe: "large", off: !!etat.quete })}<h3>Images en plus</h3><p class="aide">Facultatif : l’application est complète sans ces fichiers.</p>${vues.packs()}<h3>Remise à zéro</h3><p class="aide">Efface les héros, l’or et le carnet. L’application demande confirmation.</p>${bouton("Nouvelle campagne", "nouvelle", {}, { classe: "large danger" })}`,
     );
   },
   mode({ v }) {
     if (v === etat.mode) return;
-    modifier(`Mode ${MODES[v].nom}`, () => (etat.mode = v), { discret: true });
+    modifier(`Mode ${MODES[v].nom}`, () => (etat.mode = v));
     actions.reglages();
   },
   regles() {
@@ -506,8 +520,7 @@ const actions = {
   async copier() {
     try {
       await navigator.clipboard.writeText(texteExport());
-      noterExport();
-      bulle("Sauvegarde copiée");
+      noterExport("Texte de la sauvegarde copié.");
     } catch {
       $("copie").focus();
       $("copie").select();
@@ -519,21 +532,21 @@ const actions = {
   async majApp() {
     try {
       if (maj.prete || (await versionPubliee())) return location.reload();
-      bulle(`HeroSheet ${VERSION} est à jour`);
+      direReseau(`HeroSheet ${VERSION} est à jour.`);
     } catch {
-      bulle("Vérification impossible sans réseau");
+      direReseau("Vérification impossible sans réseau.");
     }
   },
   async sansIllustrations() {
     await illustrations.retirer();
     afficher();
-    bulle("Illustrations retirées");
+    actions.reglages();
   },
   async sansTheme() {
     await theme.retirer();
     actualiserDecor();
     afficher();
-    bulle("Thème retiré");
+    actions.reglages();
   },
   importerOui() {
     const { suivant, portraits } = enAttente;
@@ -578,14 +591,14 @@ const formulaires = {
   acheter(f, { id, ref }) {
     const h = H(id);
     const prix = +f.get("prix");
-    if (prix > h.or) return bulle(`Il manque ${prix - h.or} PO`);
+    if (prix > h.or) return erreur(`Il manque ${prix - h.or} PO.`);
     modifier(`Acheté : ${OBJETS[ref].nom}`, () => m.acheter(etat, h, ref, prix));
   },
   or(f, { id }, choix) {
     const h = H(id);
     const n = +f.get("montant");
     if (choix === "plus") modifier(`+${n} PO`, () => (h.or += n));
-    else if (n > h.or) bulle(`${m.nomDe(h)} n’a que ${h.or} PO`);
+    else if (n > h.or) erreur(`${m.nomDe(h)} n’a que ${h.or} PO.`);
     else if (choix === "moins") modifier(`−${n} PO`, () => (h.or -= n));
     else modifier(`${m.nomDe(H(choix))} reçoit ${n} PO`, () => m.donnerOr(h, H(choix), n));
   },
@@ -696,13 +709,15 @@ function chercher() {
 
 /* ---------- Import, export, photos ---------- */
 
+// Tout tient dans un fichier : héros, or, XP, sac, talents, quêtes jouées, réglages et photos.
 const texteExport = () =>
   JSON.stringify({ ...etat, exporte: etat.journal.length, portraits: Object.fromEntries(Object.entries(photos).filter(([, u]) => u)) });
-function noterExport() {
+function noterExport(texte = "Sauvegarde exportée.") {
   etat.exporte = etat.journal.length;
-  enregistrer();
+  copieFaite = texte;
   fermer();
   afficher();
+  enregistrer();
 }
 
 async function exporterCampagne() {
@@ -721,20 +736,20 @@ async function exporterCampagne() {
   }
   const url = URL.createObjectURL(fichier);
   ouvrir(
-    "Exporter une copie",
+    "Exporter la sauvegarde",
     html`<p>Télécharge le fichier, ou copie le texte dans une note.</p><a class="bouton hq-metal" href="${url}" download="${nom}">Télécharger ${nom}</a>${bouton("Copier le texte", "copier", {}, { classe: "large" })}<textarea id="copie" rows="4" readonly aria-label="Texte de la sauvegarde">${texte}</textarea>`,
   );
-  $("feuille").querySelector("a").addEventListener("click", () => setTimeout(noterExport, 300));
+  $("feuille").querySelector("a").addEventListener("click", () => setTimeout(() => noterExport(), 300));
   $("feuille").addEventListener("close", () => setTimeout(() => URL.revokeObjectURL(url), 30000), { once: true });
 }
 
 // Les deux habillages sont indépendants et ne touchent jamais à la campagne.
-async function habiller(module, pack, reussi, refuse) {
+async function habiller(module, pack, refuse) {
   try {
     await module.installer(pack);
     actualiserDecor();
     afficher();
-    bulle(reussi);
+    actions.reglages();
   } catch {
     ouvrir(refuse, html`<p>Le fichier est incomplet, ou ce téléphone manque de place pour le garder. Rien n’a changé.</p>`);
   }
@@ -747,8 +762,8 @@ $("fichier").addEventListener("change", async (e) => {
   if (!f) return;
   try {
     const brut = JSON.parse(await f.text());
-    if (theme.estTheme(brut)) return await habiller(theme, brut, "Thème Compagnon installé", "Thème refusé");
-    if (illustrations.estPack(brut)) return await habiller(illustrations, brut, "Illustrations installées", "Illustrations refusées");
+    if (theme.estTheme(brut)) return await habiller(theme, brut, "Thème refusé");
+    if (illustrations.estPack(brut)) return await habiller(illustrations, brut, "Illustrations refusées");
     enAttente = { suivant: m.charger(brut), portraits: brut.portraits };
     const n = enAttente.suivant.journal.length;
     confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle. Le thème et les illustrations restent en place.`, "Importer", "importerOui");
@@ -774,9 +789,8 @@ $("photo").addEventListener("change", async (e) => {
     if (!poserPhoto(classe, toile.toDataURL("image/jpeg", 0.85))) throw new Error("stockage");
     fermer();
     afficher();
-    bulle("Portrait enregistré");
   } catch {
-    bulle("Image illisible ou stockage plein");
+    ouvrir("Photo refusée", html`<p>L’image est illisible, ou ce téléphone manque de place pour la garder.</p>`);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -844,6 +858,7 @@ async function horsLigne() {
       if (precedent) maj.prete = true;
       precedent = sw.controller;
       if (maj.prete && !maj.touche && libre()) location.reload();
+      else if (maj.prete) direReseau("Nouvelle version prête. Elle s’ouvrira à ton retour dans l’app.");
     });
     document.addEventListener("visibilitychange", async () => {
       if (document.hidden) return maj.prete && libre() && location.reload();
@@ -853,7 +868,7 @@ async function horsLigne() {
       if (autre && !maj.touche && libre()) location.reload();
     });
     const reg = await sw.register("./sw.js");
-    reg.addEventListener("updatefound", () => sw.controller && bulle("Mise à jour en cours…"));
+    reg.addEventListener("updatefound", () => sw.controller && direReseau("Mise à jour en cours…"));
     await sw.ready;
     direReseau("Prêt hors ligne.");
   } catch {

@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { estPack, lirePack } from "../js/illustrations.js";
-import { CLASSES } from "../js/donnees.js";
+import { BOITES, CLASSES } from "../js/donnees.js";
 
-const webp = readFileSync(new URL("../assets/heros/nain-visage.webp", import.meta.url)).toString("base64");
+const webp = readFileSync(new URL("../assets/heros/nain-medaillon.webp", import.meta.url)).toString("base64");
 const complet = () => {
   const images = {};
   for (let c = 0; c < 4; c++) {
@@ -21,9 +21,10 @@ test("le pack d'illustrations est reconnu et lu", () => {
   assert.ok(!estPack({ version: 3 }) && !estPack(null));
   assert.equal(lirePack(pack).t46[0], 0x52);
 });
-test("chaque classe a ses deux portraits", () => {
+test("chaque classe a ses trois cadrages, chaque boîte sa couverture", () => {
   for (const c of Object.keys(CLASSES))
-    for (const v of ["visage", "scene"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
+    for (const v of ["table", "fiche", "medaillon"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
+  for (const b of Object.keys(BOITES)) assert.ok(existsSync(new URL(`../assets/campagnes/${b}.webp`, import.meta.url)), b);
 });
 test("un pack incomplet ou douteux est refusé en entier", () => {
   const sans = complet();

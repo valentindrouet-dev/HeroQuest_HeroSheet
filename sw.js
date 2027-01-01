@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "726a903d72b7";
+const VERSION = "7d8375dc003e";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -16,23 +16,32 @@ const FICHIERS = [
   "./js/version.js",
   "./js/vues.js",
   "./assets/action.png",
-  "./assets/heros/barbare-scene.webp",
-  "./assets/heros/barbare-visage.webp",
-  "./assets/heros/berserker-scene.webp",
-  "./assets/heros/berserker-visage.webp",
-  "./assets/heros/elfe-scene.webp",
-  "./assets/heros/elfe-visage.webp",
-  "./assets/heros/enchanteur-scene.webp",
-  "./assets/heros/enchanteur-visage.webp",
-  "./assets/heros/explorateur-scene.webp",
-  "./assets/heros/explorateur-visage.webp",
-  "./assets/heros/nain-scene.webp",
-  "./assets/heros/nain-visage.webp",
+  "./assets/campagnes/base.webp",
+  "./assets/campagnes/delthrak.webp",
+  "./assets/heros/barbare-fiche.webp",
+  "./assets/heros/barbare-medaillon.webp",
+  "./assets/heros/barbare-table.webp",
+  "./assets/heros/berserker-fiche.webp",
+  "./assets/heros/berserker-medaillon.webp",
+  "./assets/heros/berserker-table.webp",
+  "./assets/heros/elfe-fiche.webp",
+  "./assets/heros/elfe-medaillon.webp",
+  "./assets/heros/elfe-table.webp",
+  "./assets/heros/enchanteur-fiche.webp",
+  "./assets/heros/enchanteur-medaillon.webp",
+  "./assets/heros/enchanteur-table.webp",
+  "./assets/heros/explorateur-fiche.webp",
+  "./assets/heros/explorateur-medaillon.webp",
+  "./assets/heros/explorateur-table.webp",
+  "./assets/heros/nain-fiche.webp",
+  "./assets/heros/nain-medaillon.webp",
+  "./assets/heros/nain-table.webp",
   "./assets/icone-180.png",
   "./assets/icone-192.png",
   "./assets/icone-512.png",
   "./assets/polices/GuildeBastion-Bold.woff2",
   "./assets/polices/GuildeChronique-Bold.woff2",
+  "./assets/ruban.webp",
   "./assets/velin.webp"
 ];
 /* fin généré */
