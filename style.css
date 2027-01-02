@@ -290,7 +290,7 @@ dialog::backdrop { background: #120806a6; }
 .valeurs { display: flex; flex-wrap: wrap; gap: 2px clamp(4px, 1.7vw, 10px); margin: 2px 0; }
 .valeurs i { display: flex; align-items: center; gap: 2px; font-style: normal; }
 .valeurs .ic { width: 15px; height: 15px; color: var(--hq-vie); }
-.valeurs i + i .ic { color: var(--hq-esprit); }
+.valeurs .dessin { width: 20px; height: 20px; }
 .valeurs .de { width: 19px; height: 19px; }
 .perso > .ic { width: 26px; height: 26px; flex: none; padding: 3px; border: 1.5px solid var(--hq-bord); border-radius: 50%; color: transparent; stroke-width: 3.4; }
 .perso:has(:checked) > .ic { border-color: var(--hq-vert); background: var(--hq-vert); color: var(--hq-ivoire); }
@@ -329,7 +329,6 @@ small:has(.jet) { margin-top: 4px; }
 .puce::after { content: ""; position: absolute; inset: -4px 0; }
 .puce .ic { width: 16px; height: 16px; color: #6a3d24; }
 .puce .dessin { width: 20px; height: 20px; }
-.puce:first-child .ic { color: var(--hq-esprit); }
 .puce:not(:first-child) .pleine { color: var(--hq-rouge); }
 
 /* Le bouton garde 44 px de haut, seule l'étiquette se voit. */
@@ -383,7 +382,7 @@ small:has(.jet) { margin-top: 4px; }
 .jauge { display: grid; grid-template-columns: minmax(0, 1fr) 44px 87px 44px; align-items: center; min-height: 52px; padding: 0 2px; text-align: center; }
 .jauge > span { margin-right: 22px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 9px; font-size: 1.0625rem; text-align: left; }
 .jauge > span > .ic { width: 17px; height: 17px; color: var(--hq-vie); }
-.jauge.esprit > span > .ic { color: var(--hq-esprit); }
+.jauge > span > .dessin { width: 24px; height: 24px; margin: -4px -2px -4px -5px; }
 .jauge .hq-segments { grid-column: 1 / -1; }
 .jauge .hq-segments i { height: 7px; }
 .jauge b { font-size: 1.3125rem; white-space: nowrap; }

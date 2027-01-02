@@ -29,7 +29,6 @@ const TRACES = {
   heros: "M3 14Q2 4 12 3Q22 4 21 14L19 21 15 22 15 15 19 12 13 13 12 20 11 13 5 12 9 15 9 22 5 21ZM12 3V9",
   carnet: "M5 2H20V22H5Q2 20 5 17H20M4 4V19M8 2V17M14 5L17 9 14 13 11 9ZM9 20H18",
   coeur: "M12 21L3 12C-3 4 7 -1 12 6C17 -1 27 4 21 12Z",
-  esprit: "M12 1L21 12 12 23 3 12ZM12 6L7 12 12 18 17 12Z",
   etoile: "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
   ok: "M4 12L9 17 20 6",
   plume: "M3 22L18 6M6 17L7 10Q12 2 22 2L20 10 15 11 18 13 12 17Z",
@@ -45,7 +44,7 @@ const TRACES = {
   crane: "M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 11v1M15 11v1M12 14v1.5M10.5 20v-2M13.5 20v-2",
   goutte: "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z",
 };
-const PLEINES = ["coeur", "esprit", "etoile"];
+const PLEINES = ["coeur", "etoile"];
 export const icone = (nom) =>
   html`<svg class="ic${PLEINES.includes(nom) ? " pleine" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
 

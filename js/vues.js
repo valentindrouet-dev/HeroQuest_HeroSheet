@@ -96,7 +96,7 @@ function carteHeros(etat, h, photo) {
   const esprit = reste(h.esprit, m.espritMax(h));
   const puce = (i, t, o, nom) => bouton(html`${i}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
-    puce(icone("esprit"), sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
+    puce(dessin("esprit"), sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
     sorts > 0 && puce(dessin("rune"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
     prets.length > 0 && puce(dessin("talents"), restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
@@ -164,7 +164,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
 }
 
 const jauge = (h, cle, nom, max) =>
-  html`<div class="jauge ${cle}"><span>${icone(cle === "pv" ? "coeur" : "esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${reste(h[cle], max)}${cle === "pv" ? ` / ${max}` : ""}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
+  html`<div class="jauge ${cle}"><span>${cle === "pv" ? icone("coeur") : dessin("esprit")}${nom}${segments(max, h[cle])}</span>${pas(h, cle, -1, max, cle === "pv" ? "PV" : "point d’Esprit")}<b role="img" aria-label="${h[cle]} sur ${max}">${reste(h[cle], max)}${cle === "pv" ? ` / ${max}` : ""}</b>${pas(h, cle, 1, max, cle === "pv" ? "PV" : "point d’Esprit")}</div>`;
 
 function tableDes(h) {
   const c = m.combat(h);
@@ -392,7 +392,7 @@ export const effectif = (etat, boites, photo) =>
     const esprit = m.espritMax(h);
     const boite = c.nomDe({ id: p.boites.find((b) => c.trouver(boites, b)) ?? p.boites[0] });
     const etatCivil = [h.nom && p.nom, h.etat === "mort" ? mort(h) : !neuf && `niveau ${m.niveau(h)}`, boite].filter(Boolean).join(", ");
-    return html`<label class="perso c-${h.classe}"><input type="checkbox" name="persos" value="${perso}" data-classe="${h.classe}" data-change="effectif"${present ? html` checked` : ""} />${portrait(h, photo, "table")}<span class="qui"><b>${m.nomDe(h)}</b><small>${etatCivil[0].toUpperCase() + etatCivil.slice(1)}</small><span class="valeurs" role="img" aria-label="${pv} PV, ${esprit} Esprit, attaque ${des(j.atq)}, défense ${des(j.def)}, déplacement ${des(j.dep)}"><i>${icone("coeur")}${pv}</i><i>${icone("esprit")}${esprit}</i><i>${de("crane")}${j.atq}</i><i>${de("lion")}${j.def}</i><i>${de("rouge")}${j.dep}</i></span><small>${h.sac.filter((o) => o.equipe).map((o) => m.infos(o).nom).join(", ") || "Mains nues"}</small></span>${icone("ok")}</label>`;
+    return html`<label class="perso c-${h.classe}"><input type="checkbox" name="persos" value="${perso}" data-classe="${h.classe}" data-change="effectif"${present ? html` checked` : ""} />${portrait(h, photo, "table")}<span class="qui"><b>${m.nomDe(h)}</b><small>${etatCivil[0].toUpperCase() + etatCivil.slice(1)}</small><span class="valeurs" role="img" aria-label="${pv} PV, ${esprit} Esprit, attaque ${des(j.atq)}, défense ${des(j.def)}, déplacement ${des(j.dep)}"><i>${icone("coeur")}${pv}</i><i>${dessin("esprit")}${esprit}</i><i>${de("crane")}${j.atq}</i><i>${de("lion")}${j.def}</i><i>${de("rouge")}${j.dep}</i></span><small>${h.sac.filter((o) => o.equipe).map((o) => m.infos(o).nom).join(", ") || "Mains nues"}</small></span>${icone("ok")}</label>`;
   });
 
 /* ---------- Carnet ---------- */

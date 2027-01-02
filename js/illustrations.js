@@ -30,7 +30,7 @@ const PEINTES = {
   "relique-naine": "rune", "coeur-d-emeraude": "coeur-vert",
   "guerison-corporelle": "coeur", "peau-de-pierre": "roche", "passe-muraille": "portail",
   "eau-de-guerison": "orbe-d-eau", sommeil: "lune", "voile-de-brume": "spectre",
-  genie: "genie", "vent-vif": "botte-ailee", tempete: "tornade",
+  genie: "esprit", "vent-vif": "botte-ailee", tempete: "tornade",
   courage: "flamme", "boule-de-feu": "boule-de-feu", "feu-du-courroux": "crane-en-feu",
   "force-vitale": "feuille", lutin: "fees", metamorphose: "griffe",
 };
