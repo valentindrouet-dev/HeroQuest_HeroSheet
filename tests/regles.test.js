@@ -281,7 +281,7 @@ test("une sauvegarde abîmée est refusée ou ramenée à des valeurs saines", (
 });
 
 test("catalogue cohérent", () => {
-  assert.equal(Object.keys(QUETES).length, 30);
+  assert.equal(Object.keys(QUETES).length, 100);
   for (const q of Object.values(QUETES)) if (q.suite) assert.ok(QUETES[q.suite]);
   assert.equal(Object.keys(SORTS).length, 12);
   for (const c of Object.values(CLASSES)) for (const r of c.depart) assert.ok(OBJETS[r]);

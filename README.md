@@ -2,16 +2,17 @@
 
 Fiches de héros et carnet de campagne en français, pour jouer à HeroQuest avec un iPhone posé à côté du plateau. Un seul téléphone suit tout le groupe. L’application officielle sur iPad garde le rôle de Zargon ; les deux ne communiquent pas.
 
-Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu et appartiennent à Hasbro. Les faces de dés (`assets/des/`) et la pièce d’or (`assets/piece.webp`) ont été fournies par le joueur, sauf le dé rouge, redessiné.
+Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu, les couvertures des boîtes (`assets/boites/`) des pages produit de Hasbro ; elles appartiennent à Hasbro. Les faces de dés (`assets/des/`) et la pièce d’or (`assets/piece.webp`) ont été fournies par le joueur, sauf le dé rouge, redessiné.
 
 ## Ce que fait l’app
 
 - **Groupe** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
-- **Carnet** : campagnes, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
+- **Carnet, Campagne** : progression, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
+- **Carnet, Collection** : boîtes possédées, nombre de quêtes, parties jouées et prix payé. Chaque quête terminée ajoute une partie à sa boîte.
 
-La sauvegarde exportée tient dans un seul fichier : héros, or, XP, équipement, talents, quêtes jouées et photos.
+La sauvegarde exportée tient dans un seul fichier : héros, or, XP, équipement, talents, quêtes jouées, photos et collection.
 
 Rien ne s’annule et aucun message ne surgit : un geste définitif (jeter, vendre, mourir, recommencer…) demande d’abord confirmation.
 
@@ -42,6 +43,7 @@ npm test
 | `js/donnees.js` | Héros, objets, sorts, quêtes |
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
+| `js/collection.js` | Boîtes possédées, prix et parties, gardés à part de la campagne (`herosheet-collection`) |
 | `js/vues.js` | Écrans |
 | `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |

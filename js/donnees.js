@@ -125,8 +125,29 @@ const liste = (boite, titres, suites = {}) =>
     ]),
   );
 
-export const BOITES = { base: "Boîte de base", delthrak: "Les jungles de Delthrak" };
+export const BOITES = {
+  base: "Boîte de base",
+  delthrak: "Les Jungles de Delthrak",
+  lueurs: "Premières Lueurs",
+  glaces: "L’Horreur des Glaces",
+  miroir: "Le Mage du Miroir",
+  lune: "La Lune de la Terreur",
+  ogres: "La Horde des Ogres",
+  morcar: "Les Sorciers de Morcar",
+  crypte: "La Crypte de l’Obscurité Éternelle",
+};
+// Ces livrets ne sont pas recopiés ici : leurs quêtes ne portent qu'un numéro (sansTitre).
+// Nombre de quêtes : pages produit de Hasbro.
+const numerotees = (boite, n) =>
+  Object.fromEntries(Object.entries(liste(boite, Array.from({ length: n }, (_, k) => `${BOITES[boite]}, quête ${k + 1}`))).map(([ref, q]) => [ref, { ...q, sansTitre: true }]));
 export const QUETES = {
   ...liste("base", base),
   ...liste("delthrak", delthrak, { 11: 12, 13: 14, 15: 16 }),
+  ...numerotees("lueurs", 10),
+  ...numerotees("glaces", 10),
+  ...numerotees("miroir", 10),
+  ...numerotees("lune", 10),
+  ...numerotees("ogres", 10),
+  ...numerotees("morcar", 10),
+  ...numerotees("crypte", 10),
 };

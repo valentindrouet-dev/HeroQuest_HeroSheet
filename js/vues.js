@@ -2,6 +2,7 @@
 import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES, EMPLACEMENTS } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
+import * as c from "./collection.js";
 import { VERSION, PUBLIEE } from "./version.js";
 import { PIECE, html, icone, bouton, onglets } from "./ui.js";
 import { actives, blason, imageDe, imageRelique, imageTalent } from "./illustrations.js";
@@ -281,7 +282,9 @@ const couverture = (boite) => `assets/campagnes/${boite}.webp`;
 // Affiche d'une quête : décor de la campagne, étendard au numéro de la quête, titre.
 export function affiche(ref, titre, balise = "h2") {
   const q = QUETES[ref];
-  return html`<div class="affiche"><img src="${theme.imageTheme(q?.boite === "delthrak" ? "delthrak" : "depart") || couverture(q?.boite ?? "base")}" alt="" />${q ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : "Quête libre"}${q ? html`<small>Quête ${q.n} sur ${toutes(q.boite).length}</small>` : ""}</p>`;
+  if (q?.sansTitre) titre = `Quête ${q.n}`;
+  const decor = q?.sansTitre ? "" : theme.imageTheme(q?.boite === "delthrak" ? "delthrak" : "depart");
+  return html`<div class="affiche"><img src="${decor || couverture(q?.boite ?? "base")}" alt="" />${q && !q.sansTitre ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : "Quête libre"}${q ? html`<small>${q.sansTitre ? `${toutes(q.boite).length} quêtes` : `Quête ${q.n} sur ${toutes(q.boite).length}`}</small>` : ""}</p>`;
 }
 const toutes = (boite) => Object.entries(QUETES).filter(([, q]) => q.boite === boite);
 
@@ -326,17 +329,24 @@ export const parcours = (etat, b) =>
   })}</div><p class="aide">${etat.quete ? "Une quête est en cours." : etat.enchaine ? "La quête suivante s’enchaîne directement." : "Touche un numéro pour préparer cette quête."}</p>`;
 
 export const compteRendu = (l) =>
-  html`<p class="centre campagne">${l.victoire ? "Victoire" : "Échec"}<small>${[QUETES[l.ref] ? `${BOITES[QUETES[l.ref].boite]}, quête ${QUETES[l.ref].n}` : "Quête libre", jourLisible(l.date)].filter(Boolean).join(" · ")}</small></p><ul class="liste">${l.lignes.map((a) => html`<li><div><b>${a.nom}</b></div><span>${a.vivant ? [a.xp && `+${a.xp} XP`, a.or && `+${a.or} PO`].filter(Boolean).join(", ") || "En vie" : "Tombé au combat"}</span></li>`)}</ul>`;
+  html`<p class="centre campagne">${l.victoire ? "Victoire" : "Échec"}<small>${[QUETES[l.ref]?.sansTitre ? "" : QUETES[l.ref] ? `${BOITES[QUETES[l.ref].boite]}, quête ${QUETES[l.ref].n}` : "Quête libre", jourLisible(l.date)].filter(Boolean).join(" · ")}</small></p><ul class="liste">${l.lignes.map((a) => html`<li><div><b>${a.nom}</b></div><span>${a.vivant ? [a.xp && `+${a.xp} XP`, a.or && `+${a.or} PO`].filter(Boolean).join(", ") || "En vie" : "Tombé au combat"}</span></li>`)}</ul>`;
 
-export function carnet(etat) {
+export function carnet(etat, { carnet: partie = "campagne", collection: boites = [] } = {}) {
+  return html`<h1 class="hq-titre">Carnet</h1><div class="parties">${onglets([["campagne", "Campagne"], ["collection", "Collection"]], partie, "carnet")}</div>${partie === "collection" ? collection(boites) : campagnes(etat)}`;
+}
+
+// Les deux campagnes détaillées, puis toute extension déjà commencée.
+const ouverte = (etat, b) => b === "base" || b === "delthrak" || etat.journal.some((l) => QUETES[l.ref]?.boite === b);
+
+function campagnes(etat) {
   const tombes = etat.heros.filter((h) => h.etat === "mort" && !etat.groupe.includes(h.id));
   const retard = etat.journal.length - etat.exporte;
-  return html`<h1 class="hq-titre">Carnet de campagne</h1>${Object.entries(BOITES).map(([b, nom]) => {
+  return html`${Object.entries(BOITES).filter(([b]) => ouverte(etat, b)).map(([b, nom]) => {
       const n = reussies(etat, b);
       const total = toutes(b).length;
       return bouton(html`<img src="${theme.imageTheme(b) || couverture(b)}" alt="" /><span class="ligne"><b>${nom}</b><b>${n} / ${total}</b></span>${segments(total, n)}`, "campagne", { b }, { classe: "hq-campagne", nom: `${nom}, ${n} quêtes réussies sur ${total}` });
     })}
-    <h2>Sauvegarde</h2><p class="aide">Un seul fichier avec tout : héros, or, XP, équipement, talents, quêtes jouées et photos.${retard > 0 ? ` ${retard} quête${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
+    <h2>Sauvegarde</h2><p class="aide">Un seul fichier avec tout : héros, or, XP, équipement, talents, quêtes jouées, photos et collection.${retard > 0 ? ` ${retard} quête${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
     ${bouton(html`${icone("exporter")}Exporter ma sauvegarde`, "exporter", {}, { classe: "large copie" })}${bouton(html`${icone("importer")}Importer une sauvegarde`, "importer", {}, { classe: "large copie" })}<p class="aide centre" id="copie-faite" role="status"></p>
     <h2>Quêtes jouées</h2>${
       etat.journal.length
@@ -347,6 +357,27 @@ export function carnet(etat) {
     <h2>Version</h2><p class="aide">HeroSheet ${VERSION}, du ${PUBLIEE}. Les mises à jour s’installent seules quand il y a du réseau.</p>${bouton("Chercher une mise à jour", "majApp", {}, { classe: "large" })}
     <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu. Illustrations : HeroQuest, © Hasbro.</p>`;
 }
+
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const boite = (x, classe) =>
+  BOITES[x.id] ? html`<span class="boite ${classe}"><img src="assets/boites/${x.id}.webp" alt="" /></span>` : html`<span class="boite ${classe} vierge">${icone("carnet")}</span>`;
+
+function collection(boites) {
+  const t = c.totaux(boites);
+  return html`<dl class="trio quatre"><div><dt>${t.boites > 1 ? "Boîtes" : "Boîte"}</dt><dd>${t.boites}</dd></div><div><dt>${t.quetes > 1 ? "Quêtes" : "Quête"}</dt><dd>${t.quetes}</dd></div><div><dt>${t.parties > 1 ? "Parties" : "Partie"}</dt><dd>${t.parties}</dd></div><div><dt>Payé</dt><dd>${c.ecrirePrix(t.prix)}</dd></div></dl>${
+    boites.length
+      ? html`<ul class="journal boites">${boites.map((x) => html`<li>${bouton(html`${boite(x, "petite")}<span><b>${c.nomDe(x)}</b><small>${pluriel(c.quetesDe(x), "quête")}, ${pluriel(x.parties, "partie")}</small></span><b class="prix">${c.ecrirePrix(x.prix)}</b>${icone("suite")}`, "boite", { b: x.id })}</li>`)}</ul>`
+      : html`<p class="vide">Aucune boîte dans la collection.</p>`
+  }${bouton(html`${icone("plus")}Ajouter une boîte`, "nouvelleBoite", {}, { classe: "large" })}`;
+}
+
+// Fenêtre d'une boîte : couverture, parties, prix et quêtes.
+export const champPrix = (prix, suivi = "") =>
+  html`<label class="ligne"><span>Prix payé</span><span class="euros"><input id="boite-prix" name="prix" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00" value="${c.saisie(prix)}"${suivi ? html` data-input="prixBoite" data-b="${suivi}"` : ""} />€</span></label><p class="erreur" id="erreur" role="alert"></p>`;
+export const ficheBoite = (etat, x) =>
+  html`${boite(x, "grande")}<div class="ligne"><span>Parties jouées</span><span class="compte">${bouton(icone("moins"), "partie", { b: x.id, d: -1 }, { classe: "pas", off: !x.parties, nom: "Une partie de moins" })}<b id="boite-parties">${x.parties}</b>${bouton(icone("plus"), "partie", { b: x.id, d: 1 }, { classe: "pas", nom: "Une partie de plus" })}</span></div>${
+    BOITES[x.id] ? html`<p class="aide">Chaque quête terminée dans l’app ajoute une partie.</p>` : ""
+  }${champPrix(x.prix, x.id)}<h3>${pluriel(c.quetesDe(x), "quête")}</h3>${BOITES[x.id] ? parcours(etat, x.id) : html`<p class="aide">Pour jouer l’une d’elles : Partir en quête, puis « Autre quête… ».</p>`}${bouton("Retirer de ma collection", "retirerBoite", { b: x.id }, { classe: "large danger" })}`;
 
 // Images facultatives du joueur : deux fichiers indépendants, gardés sur l'appareil.
 export const packs = () =>

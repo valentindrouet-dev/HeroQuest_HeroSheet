@@ -2,6 +2,7 @@
 import { CLASSES, OBJETS, SORTS, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
+import * as c from "./collection.js";
 import * as vues from "./vues.js";
 import * as illustrations from "./illustrations.js";
 import * as theme from "./theme-local.mjs";
@@ -10,6 +11,7 @@ import { $, html, PIECE, icone, bouton, onglets, annoncer, ouvrir, fermer } from
 
 const CLE = "herosheet-v3";
 const CLE_UI = "herosheet-ui";
+const CLE_COLLECTION = "herosheet-collection";
 const clePhoto = (classe) => "herosheet-portrait-" + classe;
 
 /* ---------- Stockage ---------- */
@@ -49,7 +51,7 @@ function demarrer() {
 }
 
 let etat = demarrer();
-let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie" };
+let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie", carnet: "campagne" };
 try {
   const u = JSON.parse(lire(CLE_UI));
   if (["table", "heros", "lieu", "carnet"].includes(u?.vue)) ui.vue = u.vue;
@@ -58,6 +60,21 @@ try {
 } catch {
   // Préférences d'affichage absentes : on garde celles de départ.
 }
+
+function ouvrirCollection() {
+  const brut = lire(CLE_COLLECTION);
+  try {
+    const lue = brut && c.charger(JSON.parse(brut));
+    if (lue) return lue;
+  } catch {
+    ecrire(CLE_COLLECTION + "-illisible", brut);
+  }
+  const boites = c.nouvelle(etat.journal);
+  ecrire(CLE_COLLECTION, JSON.stringify(boites)); // dès maintenant : les parties suivantes s'ajoutent à ce compte
+  return boites;
+}
+let collection = ouvrirCollection();
+const B = (b) => c.trouver(collection, b);
 
 const photos = Object.fromEntries(Object.keys(CLASSES).map((c) => [c, lire(clePhoto(c))]));
 const photo = (classe) => photos[classe];
@@ -89,7 +106,7 @@ function afficher() {
   if (!etat.groupe.includes(ui.h)) ui.h = etat.groupe[0];
   const h = actuel();
   $("nav").innerHTML = vues.nav(etat, ui.vue).join("");
-  $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo });
+  $("page").innerHTML = vues[ui.vue](etat, { ...ui, h, voie: voieDe(h), photo, collection });
   if ($("reseau")) $("reseau").textContent = reseau;
   if ($("copie-faite")) $("copie-faite").textContent = copieFaite;
   // L'écran vient d'être réécrit : le bouton utilisé garde le focus (clavier, VoiceOver).
@@ -116,7 +133,7 @@ function modifier(libelle, action) {
   return suite;
 }
 function enregistrer() {
-  if (ecrire(CLE, JSON.stringify(etat))) return;
+  if (ecrire(CLE, JSON.stringify(etat)) && ecrire(CLE_COLLECTION, JSON.stringify(collection))) return;
   ouvrir("Sauvegarde impossible", html`<p>Le stockage de ce téléphone est plein ou bloqué. Exporte ta campagne depuis le Carnet avant de continuer.</p>`);
 }
 
@@ -161,6 +178,10 @@ const actions = {
   },
   boutique({ v }) {
     ui.boutique = v;
+    afficher();
+  },
+  carnet({ v }) {
+    ui.carnet = v;
     afficher();
   },
 
@@ -420,7 +441,7 @@ const actions = {
     const libres = [...new Set(etat.journal.filter((l) => !QUETES[l.ref]).map((l) => l.titre))];
     ouvrir(
       "Partir en quête",
-      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : html`${vues.reste(h.pv, m.pvMax(h))}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
+      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).filter(([b]) => B(b) || b === QUETES[choisie]?.boite).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : html`${vues.reste(h.pv, m.pvMax(h))}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
     );
   },
   bilan() {
@@ -480,6 +501,33 @@ const actions = {
   campagne({ b }) {
     ouvrir(BOITES[b], vues.parcours(etat, b));
   },
+  boite({ b }) {
+    ouvrir(c.nomDe(B(b)), vues.ficheBoite(etat, B(b)));
+  },
+  partie({ b, d }) {
+    c.jouer(collection, b, d);
+    const n = B(b).parties;
+    $("boite-parties").textContent = n;
+    $("feuille").querySelector(".compte .pas").disabled = !n;
+    suivreCollection(`${n} partie${n > 1 ? "s" : ""}`);
+  },
+  nouvelleBoite() {
+    const absentes = c.absentes(collection);
+    ouvrir(
+      "Ajouter une boîte",
+      html`${absentes.map((b) => bouton(html`<span class="boite petite"><img src="assets/boites/${b}.webp" alt="" /></span><b>${c.nomDe({ id: b })}</b>`, "ajouterBoite", { b }, { classe: "large choix" }))}${absentes.length ? html`<h3>Une autre</h3>` : ""}<form data-submit="boite"><label>Nom<input id="boite-nom" name="nom" maxlength="60" autocomplete="off" required /></label>${champ("quetes", 10, { libelle: "Nombre de quêtes", id: "boite-quetes" })}${vues.champPrix(null)}<button class="hq-metal">Ajouter à ma collection</button></form>`,
+    );
+  },
+  ajouterBoite({ b }) {
+    modifier(`${c.nomDe({ id: b })} ajoutée`, () => c.ajouter(collection, { id: b }));
+    actions.boite({ b });
+  },
+  retirerBoite({ b }) {
+    confirmer(`Retirer ${c.nomDe(B(b))} ?`, "Son prix et son nombre de parties seront effacés. Les quêtes jouées restent au carnet.", "Retirer", "retirerBoiteOui", { b });
+  },
+  retirerBoiteOui({ b }) {
+    modifier("Boîte retirée", () => (collection = collection.filter((x) => x.id !== b)));
+  },
   compteRendu({ i }) {
     const l = etat.journal[i];
     ouvrir(l.titre, vues.compteRendu(l), QUETES[l.ref] ? vues.etendard(QUETES[l.ref].n) : "");
@@ -502,7 +550,7 @@ const actions = {
     );
   },
   nouvelle() {
-    confirmer("Nouvelle campagne", "Tous les héros, l’or et le carnet repartent de zéro. Exporte une copie avant si tu veux garder celle-ci.", "Tout recommencer", "nouvelleOui");
+    confirmer("Nouvelle campagne", "Tous les héros, l’or et les quêtes jouées repartent de zéro. Ta collection de boîtes reste. Exporte une copie avant si tu veux garder celle-ci.", "Tout recommencer", "nouvelleOui");
   },
   nouvelleOui() {
     modifier("Nouvelle campagne", () => (etat = m.nouvelEtat()));
@@ -541,8 +589,11 @@ const actions = {
     actions.reglages();
   },
   importerOui() {
-    const { suivant, portraits } = enAttente;
-    modifier("Campagne importée", () => (etat = suivant));
+    const { suivant, portraits, boites } = enAttente;
+    modifier("Campagne importée", () => {
+      etat = suivant;
+      if (boites) collection = boites;
+    });
     for (const c of Object.keys(CLASSES)) if (photoValide(portraits?.[c])) poserPhoto(c, portraits[c]);
     aller({ vue: "table", h: etat.groupe[0] });
   },
@@ -576,6 +627,7 @@ const formulaires = {
     modifier(victoire ? "Victoire inscrite au carnet" : "Échec inscrit au carnet", () => {
       // Un héros mort mais coché est gracié (règle maison).
       for (const l of lignes) if (l.vivant && H(l.id).etat === "mort") m.reposer(H(l.id));
+      c.jouer(collection, QUETES[etat.quete.ref]?.boite);
       m.terminer(etat, victoire, lignes);
     });
     aller({ vue: victoire ? "table" : "lieu" });
@@ -593,6 +645,13 @@ const formulaires = {
     else if (n > h.or) erreur(`${m.nomDe(h)} n’a que ${h.or} PO.`);
     else if (choix === "moins") modifier(`−${n} PO`, () => (h.or -= n));
     else modifier(`${m.nomDe(H(choix))} reçoit ${n} PO`, () => m.donnerOr(h, H(choix), n));
+  },
+  boite(f) {
+    const nom = f.get("nom").trim();
+    const prix = c.lirePrix(f.get("prix"));
+    if (!nom) return erreur("Donne un nom à la boîte.");
+    if (prix === undefined) return erreur("Écris le prix comme ceci : 18,99.");
+    modifier(`${nom} ajoutée`, () => c.ajouter(collection, { nom, quetes: +f.get("quetes"), prix }));
   },
   objetLibre(f, { id }) {
     const type = f.get("type");
@@ -689,7 +748,22 @@ const changements = {
   },
   bilan: majBilan,
   recherche: () => chercher(),
+  // Gardé à chaque frappe : fermer la fenêtre sans quitter le champ ne perd rien.
+  prixBoite(el) {
+    const prix = c.lirePrix(el.value);
+    erreur(prix === undefined ? "Écris le prix comme ceci : 18,99." : "");
+    if (prix === undefined) return;
+    B(el.dataset.b).prix = prix;
+    suivreCollection();
+  },
 };
+// La fenêtre de la boîte reste ouverte : seul l'écran derrière est réécrit.
+function suivreCollection(libelle) {
+  copieFaite = "";
+  afficher();
+  if (libelle) annoncer(libelle);
+  enregistrer();
+}
 
 function chercher() {
   const q = $("recherche").value.trim();
@@ -701,9 +775,9 @@ function chercher() {
 
 /* ---------- Import, export, photos ---------- */
 
-// Tout tient dans un fichier : héros, or, XP, sac, talents, quêtes jouées, réglages et photos.
+// Tout tient dans un fichier : héros, or, XP, sac, talents, quêtes jouées, réglages, collection et photos.
 const texteExport = () =>
-  JSON.stringify({ ...etat, exporte: etat.journal.length, portraits: Object.fromEntries(Object.entries(photos).filter(([, u]) => u)) });
+  JSON.stringify({ ...etat, exporte: etat.journal.length, collection, portraits: Object.fromEntries(Object.entries(photos).filter(([, u]) => u)) });
 function noterExport(texte = "Sauvegarde exportée.") {
   etat.exporte = etat.journal.length;
   copieFaite = texte;
@@ -756,9 +830,9 @@ $("fichier").addEventListener("change", async (e) => {
     const brut = JSON.parse(await f.text());
     if (theme.estTheme(brut)) return await habiller(theme, brut, "Thème refusé");
     if (illustrations.estPack(brut)) return await habiller(illustrations, brut, "Illustrations refusées");
-    enAttente = { suivant: m.charger(brut), portraits: brut.portraits };
+    enAttente = { suivant: m.charger(brut), portraits: brut.portraits, boites: c.charger(brut.collection) };
     const n = enAttente.suivant.journal.length;
-    confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle. Le thème et les illustrations restent en place.`, "Importer", "importerOui");
+    confirmer("Importer cette campagne ?", `${m.groupe(enAttente.suivant).map(m.nomDe).join(", ")}. ${n} quête${n > 1 ? "s" : ""} au carnet. Elle remplace la campagne actuelle${enAttente.boites ? " et ta collection" : ""}. Le thème et les illustrations restent en place.`, "Importer", "importerOui");
   } catch {
     ouvrir("Import impossible", html`<p>Ce fichier n’est ni une sauvegarde, ni un thème, ni un pack d’illustrations lisible. Ta campagne actuelle n’a pas bougé.</p>`);
   }

@@ -448,12 +448,29 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
   font-size: 1.0625rem;
 }
 .hq-titre + .hq-campagne { margin-top: 20px; }
-.hq-campagne > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 122px; object-fit: cover; }
+.hq-campagne > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 122px; object-fit: cover; object-position: top; }
 .hq-campagne::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 36%, #180b07e6 72%, #180b07 82%); }
 .hq-campagne b { text-shadow: 0 1px 3px #000c; }
 .hq-campagne .hq-segments { gap: 3px; }
 .hq-campagne .hq-segments i { height: 10px; background: #6f6055b3; }
 .hq-campagne .plein { background: #ffcf83 !important; }
+.parties { margin: 14px 0 16px; }
+.parties + .hq-campagne { margin-top: 0; }
+.quatre { grid-template-columns: 0.8fr 0.9fr 0.9fr 1.3fr; margin-bottom: 14px; }
+.boite { --cote: 64px; display: grid; place-items: center; flex: none; height: var(--cote); }
+.boite img { max-width: var(--cote); max-height: var(--cote); border-radius: 2px; box-shadow: 0 1px 4px #2a150b99; }
+.petite { width: var(--cote); }
+.grande { --cote: 150px; margin: 4px 0 14px; }
+:is(.boites, .feuille) .boite.vierge .ic { width: calc(var(--cote) * 0.8); height: calc(var(--cote) * 0.8); padding: calc(var(--cote) * 0.16); border: 1px solid var(--hq-bord); border-radius: 4px; background: var(--hq-onglet); color: var(--hq-rouge); }
+.boites button { min-height: 80px; padding-inline: 0 4px; gap: 11px; }
+.boites button > span:not(.boite) { flex: 1; min-width: 0; }
+.boites b, .boites small { display: block; }
+.boites small { margin-top: 2px; }
+.boites .prix { flex: none; font-size: 1rem; color: var(--hq-rouge); white-space: nowrap; }
+.compte { display: flex; align-items: center; }
+.compte b { min-width: 52px; font-size: 1.3125rem; text-align: center; }
+label.ligne .euros { flex: none; display: flex; align-items: center; gap: 7px; }
+.euros input { width: 108px; margin: 0; text-align: right; }
 .parcours { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 7px; margin: 14px 0 10px; }
 .parcours button { padding: 0; }
 .parcours .ok { background: #85241b; border-color: #5b1712; color: var(--hq-ivoire); }
