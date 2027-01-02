@@ -73,7 +73,7 @@ export function creerHeros(etat, perso, stats = null) {
   };
   for (const ref of CLASSES[classe].depart) ajouterObjet(etat, h, { ref }).equipe = true;
   h.pv = pvMax(h);
-  h.esprit = statsDe(h).esprit;
+  h.esprit = espritMax(h);
   etat.heros.push(h);
   return h;
 }
@@ -92,6 +92,14 @@ const portes = (h) => h.sac.filter((o) => o.equipe).map(infos);
 const somme = (liste, cle) => liste.reduce((n, o) => n + (o[cle] || 0), 0);
 
 export const pvMax = (h) => statsDe(h).pv + somme(portes(h), "pvMax");
+export const espritMax = (h) => statsDe(h).esprit + somme(portes(h), "espritMax");
+// Autour d'un changement d'équipement : un héros indemne le reste, les autres ne font que plafonner.
+function ajuster(h, changer) {
+  const [pv, esprit] = [h.pv === pvMax(h), h.esprit === espritMax(h)];
+  changer();
+  h.pv = pv ? pvMax(h) : Math.min(h.pv, pvMax(h));
+  h.esprit = esprit ? espritMax(h) : Math.min(h.esprit, espritMax(h));
+}
 
 export function combat(h) {
   const stats = statsDe(h);
@@ -107,8 +115,8 @@ export function combat(h) {
 }
 
 export const equipable = (o) =>
-  !!(o.emplacement || o.def || o.bonusAtq || o.pvMax) && o.type !== "potion";
-export const autorise = (h, o) => !o.sauf?.includes(h.classe);
+  !!(o.emplacement || o.def || o.bonusAtq || o.pvMax || o.espritMax) && o.type !== "potion";
+export const autorise = (h, o) => (o.pour ? o.pour === h.classe : !o.sauf?.includes(h.classe));
 
 // Écoles de magie du héros : une pour l'Elfe, les trois autres à l'Enchanteur, la sienne au Druide.
 export function ecolesDe(etat, h) {
@@ -134,7 +142,7 @@ export function changerPv(h, delta) {
   return avant > 0 && h.pv === 0;
 }
 export function changerEsprit(h, delta) {
-  h.esprit = entier(h.esprit + delta, 0, statsDe(h).esprit, h.esprit);
+  h.esprit = entier(h.esprit + delta, 0, espritMax(h), h.esprit);
 }
 function relever(h) {
   h.etat = "ok";
@@ -170,7 +178,7 @@ export function mourir(etat, h, heritier = null, perdu = false) {
 export function reposer(h) {
   relever(h);
   h.pv = pvMax(h);
-  h.esprit = statsDe(h).esprit;
+  h.esprit = espritMax(h);
   h.utilises = [];
   h.lances = [];
   h.reliqueUtilisee = h.sagesse = h.venin = h.immobilise = false;
@@ -190,9 +198,9 @@ const objetDe = (h, id) => h.sac.find((o) => o.id === id);
 export function equiper(h, id) {
   const o = objetDe(h, id);
   const x = infos(o);
-  if (!o.equipe) {
-    if (!equipable(x) || !autorise(h, x)) return false;
-    for (const autre of h.sac) {
+  if (!o.equipe && (!equipable(x) || !autorise(h, x))) return false;
+  ajuster(h, () => {
+    for (const autre of o.equipe ? [] : h.sac) {
       const y = infos(autre);
       if (!autre.equipe) continue;
       const memePlace = x.emplacement && y.emplacement === x.emplacement;
@@ -200,15 +208,13 @@ export function equiper(h, id) {
         (x.deuxMains && y.emplacement === "bras") || (x.emplacement === "bras" && y.deuxMains);
       if (memePlace || mains) autre.equipe = false;
     }
-  }
-  o.equipe = !o.equipe;
-  h.pv = Math.min(h.pv, pvMax(h));
+    o.equipe = !o.equipe;
+  });
   return true;
 }
 export function retirerObjet(h, id) {
   const o = objetDe(h, id);
-  h.sac = h.sac.filter((x) => x !== o);
-  h.pv = Math.min(h.pv, pvMax(h));
+  ajuster(h, () => (h.sac = h.sac.filter((x) => x !== o)));
   return o;
 }
 export function donner(de, vers, id) {
@@ -244,6 +250,20 @@ export function boire(h, id, { soin = 0, recupere = null, cible = h } = {}) {
   if (soin) changerPv(cible, soin);
   retirerObjet(h, id);
   return true;
+}
+// Élixir de vie : il se consomme, le héros garde ses sorts et talents déjà utilisés.
+export function ressusciter(h, id, cible) {
+  if (cible.etat !== "mort") return false;
+  relever(cible);
+  cible.pv = pvMax(cible);
+  cible.esprit = espritMax(cible);
+  retirerObjet(h, id);
+  return true;
+}
+// Anneau d'incantation : le sort lancé redevient disponible.
+export function recharger(h, id, sort) {
+  h.lances = h.lances.filter((s) => s !== sort);
+  objetDe(h, id).utilise = true;
 }
 export const potionsDeSoin = (h) =>
   h.sac.filter((o) => {
@@ -561,7 +581,7 @@ function nettoyerHeros(h, sauts) {
   for (const c of ["mission", "relique", "reliqueUtilisee", "sagesse", "crane", "venin", "immobilise"])
     propre[c] = h[c] === true;
   propre.pv = entier(h.pv, 0, pvMax(propre), pvMax(propre));
-  propre.esprit = entier(h.esprit, 0, statsDe(propre).esprit, statsDe(propre).esprit);
+  propre.esprit = entier(h.esprit, 0, espritMax(propre), espritMax(propre));
   return propre;
 }
 

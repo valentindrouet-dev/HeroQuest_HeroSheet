@@ -178,3 +178,30 @@ test("la fiche porte l'étiquette des états sur l'image du héros, en quête se
   m.mourir(etat, h);
   assert.ok(!parts().join("").includes('data-action="etats"'), "rien sur un mort");
 });
+
+test("les trouvailles rangent les artefacts par boîte, repliés", () => {
+  const t = String(vues.trouvailles("h1", ""));
+  assert.equal(compter(t, "<details>"), 2, "aucune boîte ouverte d'avance");
+  assert.match(t, /Boîte de base<small>14 artefacts/);
+  const visible = t.replace(/<details>.*?<\/details>/gs, "");
+  for (const x of Object.values(OBJETS)) if (x.type === "artefact") assert.ok(!visible.includes(x.nom), x.nom);
+  assert.match(String(vues.trouvailles("h1", "elixir de vie")), /Prendre Élixir de vie/);
+});
+
+test("le sac propose le pouvoir d'un artefact au bon moment", () => {
+  const etat = m.nouvelEtat();
+  const [h, nain] = m.groupe(etat);
+  const sac = () => String(vues.heros(etat, ui(etat, { onglet: "sac" })));
+  const pouvoirs = () => [...sac().matchAll(/<button[^>]*data-action="utiliserObjet"[^>]*>/g)].map(([b]) => !b.includes("disabled"));
+  const epee = m.ajouterObjet(etat, h, { ref: "epee-longue-de-la-fortune" });
+  assert.deepEqual(pouvoirs(), [], "rien tant que l'épée est rangée");
+  m.equiper(h, epee.id);
+  assert.deepEqual(pouvoirs(), [false], "inerte en ville");
+  m.commencer(etat, "base-1", "", etat.groupe);
+  assert.deepEqual(pouvoirs(), [true]);
+  m.retirerObjet(h, epee.id);
+  m.ajouterObjet(etat, h, { ref: "elixir-de-vie" });
+  assert.deepEqual(pouvoirs(), [false], "aucun mort à ressusciter");
+  m.mourir(etat, nain);
+  assert.deepEqual(pouvoirs(), [true]);
+});

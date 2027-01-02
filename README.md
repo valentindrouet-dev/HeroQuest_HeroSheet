@@ -7,7 +7,7 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les port
 ## Ce que fait l’app
 
 - **Groupe** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
-- **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
+- **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés, les PV et l’Esprit.
 - **Ville** ou **Quête** : choix du groupe parmi les onze personnages des boîtes possédées, armurerie, alchimiste, puis bilan.
 - **Carnet, Campagne** : boîtes jouées dans la campagne (à choisir dans la collection) et leur progression, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
 - **Carnet, Collection** : boîtes possédées, nombre de quêtes, parties jouées et prix payé. Chaque quête terminée ajoute une partie à sa boîte. Les figurines de chaque boîte sont listées, à cocher une par une quand elles sont peintes.
@@ -60,7 +60,7 @@ npm test
 - Ne rien écrire sous l’heure : iOS floute le haut de l’écran jusqu’à une vingtaine de points sous la zone sûre (`--tete` dans `style.css`).
 - Ne pas caler la page installée sur `100dvh` : iOS ouvre l’app trop courte et la laisse ainsi, avec un vide sous les onglets. `100vh` (mode `standalone`) la force à prendre tout l’écran.
 - Garder l’import des sauvegardes de La Guilde (versions 1 et 2).
-- Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact.
+- Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact : leur liste reste repliée, boîte par boîte.
 - Ne pas déposer ici de scans, de photos de cartes, de thème, de pack d’illustrations ni de sauvegardes personnelles.
 - Le dossier `v5/` contient La Guilde V5, une application distincte avec son propre cache. Les deux se modifient séparément.
 

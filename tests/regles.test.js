@@ -70,6 +70,60 @@ test("les artefacts comptent dans les dés et les PV", () => {
   assert.equal(m.combat(barbare).atq, 3, "le ceinturon n'aide pas à distance");
 });
 
+test("les quatorze artefacts de la boîte de base, avec les valeurs de leurs cartes", () => {
+  const base = Object.values(OBJETS).filter((x) => x.boite === "base");
+  assert.equal(base.length, 14);
+  assert.ok(Object.values(OBJETS).every((x) => x.type !== "artefact" || x.boite), "chaque artefact a sa boîte");
+  const { e, barbare, enchanteur } = depart();
+  for (const [ref, atq] of [["epee-longue-de-la-fortune", 3], ["epee-mystique", 3], ["pourfendeuse-d-orcs", 2]]) {
+    assert.equal(mettre(e, enchanteur, ref), false, ref);
+    mettre(e, barbare, ref);
+    assert.equal(m.combat(barbare).atq, atq, ref);
+  }
+  for (const ref of ["baton-de-l-enchanteur", "cape-de-l-enchanteur"]) {
+    assert.equal(mettre(e, barbare, ref), false, ref);
+    assert.ok(mettre(e, enchanteur, ref), ref);
+  }
+  assert.deepEqual([m.combat(enchanteur).atq, m.combat(enchanteur).def], [2, 3]);
+  mettre(e, enchanteur, "poignard-spectral");
+  assert.equal(m.combat(enchanteur).atq, 1);
+});
+
+test("anneau de robustesse et talisman : le maximum monte, sans soigner un blessé", () => {
+  const { e, barbare, enchanteur } = depart();
+  const anneau = mettre(e, barbare, "anneau-de-robustesse");
+  assert.deepEqual([barbare.pv, m.pvMax(barbare)], [9, 9], "indemne, il le reste");
+  m.equiper(barbare, anneau.id);
+  assert.deepEqual([barbare.pv, m.pvMax(barbare)], [8, 8]);
+  m.changerPv(barbare, -3);
+  m.equiper(barbare, anneau.id);
+  assert.deepEqual([barbare.pv, m.pvMax(barbare)], [5, 9]);
+  const talisman = mettre(e, enchanteur, "talisman-de-la-connaissance");
+  assert.deepEqual([enchanteur.esprit, m.espritMax(enchanteur)], [7, 7]);
+  const relu = m.charger(JSON.parse(JSON.stringify(e)));
+  assert.equal(m.trouver(relu, enchanteur.id).esprit, 7, "gardé par la sauvegarde");
+  m.donner(enchanteur, barbare, talisman.id);
+  assert.equal(enchanteur.esprit, 6);
+});
+
+test("élixir de vie et anneau d'incantation", () => {
+  const { e, barbare, nain, enchanteur } = depart();
+  m.commencer(e, "base-1", "", [...e.groupe]);
+  const elixir = m.ajouterObjet(e, barbare, { ref: "elixir-de-vie" });
+  assert.equal(m.ressusciter(barbare, elixir.id, nain), false, "personne n'est mort");
+  m.changerEsprit(nain, -2);
+  m.mourir(e, nain);
+  assert.ok(m.ressusciter(barbare, elixir.id, nain));
+  assert.deepEqual([nain.etat, nain.pv, nain.esprit, barbare.sac.includes(elixir)], ["ok", 7, 3, false]);
+
+  const anneau = m.ajouterObjet(e, enchanteur, { ref: "anneau-d-incantation" });
+  enchanteur.lances = ["genie", "tempete"];
+  m.recharger(enchanteur, anneau.id, "genie");
+  assert.deepEqual([enchanteur.lances, anneau.utilise], [["tempete"], true]);
+  m.reposer(enchanteur);
+  assert.equal(anneau.utilise, undefined, "de nouveau prêt après la quête");
+});
+
 test("deux exemplaires, échange entre héros, vente", () => {
   const { e, barbare, nain } = depart();
   barbare.or = 100;

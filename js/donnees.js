@@ -100,6 +100,8 @@ export const EMPLACEMENTS = {
 
 // atq : dés lancés avec l'arme. bonusAtq : dés ajoutés au corps à corps.
 // des : nombre maximum de dés de déplacement. cases : cases ajoutées au jet.
+// sauf : classes exclues. pour : seule classe autorisée. parQuete : sert une fois par quête.
+// unique : quitte le sac une fois utilisé. boite : où trouver la carte d'un artefact.
 const SANS_METAL = ["enchanteur", "druide", "explorateur"];
 export const OBJETS = {
   dague: { nom: "Dague", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancée"] },
@@ -122,13 +124,26 @@ export const OBJETS = {
   "sagesse-ancestrale": { nom: "Potion de sagesse ancestrale", prix: 400, type: "potion", boutique: "alchimiste", effet: "sagesse", texte: "Récupère un sort ou un talent déjà utilisé. Une seule par héros et par quête." },
   guerison: { nom: "Potion de guérison", prix: 500, type: "potion", boutique: "alchimiste", effet: "de-rouge", texte: "Lance un dé rouge et récupère autant de PV." },
 
-  // Artefacts. Proposés seulement quand on tape leur nom, pour ne rien dévoiler.
-  "armure-de-borin": { nom: "Armure de Borin", type: "artefact", emplacement: "corps", def: 2, sauf: ["enchanteur"], texte: "Ne ralentit pas. Compatible avec le casque et le bouclier." },
-  "diademe-de-forgebraise": { nom: "Diadème de Forgebraise", type: "artefact", emplacement: "tete", def: 1, pvMax: 1, texte: "Incompatible avec le casque." },
-  "bracelets-de-la-nature": { nom: "Bracelets de la nature", type: "artefact", emplacement: "corps", def: 1, cases: 2, texte: "Terrain difficile et mobilier se traversent librement. Compatible avec le casque et le bouclier." },
-  "bracelet-garde-croc": { nom: "Bracelet Garde-croc", type: "artefact", parQuete: true, texte: "Appelle un allié vélociraptor. S’il est vaincu, le bracelet revient après deux quêtes réussies sans lui." },
-  "crane-de-saphir": { nom: "Crâne de saphir", type: "artefact", emplacement: "main", atq: 2, distance: true, traits: ["À distance"], texte: "Vise un monstre dans ton champ de vision." },
-  "ceinturon-de-force": { nom: "Ceinturon de force", type: "artefact", bonusAtq: 1, sauf: ["enchanteur"], texte: "Ne s’applique pas aux attaques à distance." },
+  // Artefacts. Rangés par boîte dans une liste repliée, pour ne rien dévoiler.
+  "anneau-d-incantation": { nom: "Anneau d’incantation", type: "artefact", boite: "base", parQuete: true, effet: "recharge", texte: "Permet de lancer deux fois le même sort, à annoncer au début de la quête." },
+  "anneau-de-robustesse": { nom: "Anneau de robustesse", type: "artefact", boite: "base", pvMax: 1 },
+  "anneau-du-retour": { nom: "Anneau du retour", type: "artefact", boite: "base", unique: true, texte: "Ramène au départ de la quête tous les héros que tu vois. Ne sert qu’une fois." },
+  "baguette-magique": { nom: "Baguette magique", type: "artefact", boite: "base", texte: "Lance deux sorts différents pendant ton tour, au lieu d’un." },
+  "baton-de-l-enchanteur": { nom: "Bâton de l’enchanteur", type: "artefact", boite: "base", emplacement: "main", atq: 2, traits: ["Diagonale"], pour: "enchanteur" },
+  "cape-de-l-enchanteur": { nom: "Cape de l’enchanteur", type: "artefact", boite: "base", def: 1, pour: "enchanteur" },
+  "elixir-de-vie": { nom: "Élixir de vie", type: "artefact", boite: "base", unique: true, effet: "resurrection", texte: "Ressuscite un héros mort, avec tous ses PV et son Esprit. Ne sert qu’une fois." },
+  "epee-longue-de-la-fortune": { nom: "Épée longue de la fortune", type: "artefact", boite: "base", emplacement: "main", atq: 3, traits: ["Diagonale"], parQuete: true, sauf: ["enchanteur"], texte: "Une fois par quête, relance un dé d’attaque." },
+  "epee-mystique": { nom: "Épée mystique", type: "artefact", boite: "base", emplacement: "main", atq: 3, sauf: ["enchanteur"], texte: "Un dé de plus contre les squelettes, zombies et momies." },
+  "poignard-spectral": { nom: "Poignard spectral", type: "artefact", boite: "base", emplacement: "main", atq: 1, parQuete: true, texte: "Une fois par quête, la cible de ton attaque ne peut pas se défendre." },
+  "pourfendeuse-d-orcs": { nom: "Pourfendeuse d’orcs", type: "artefact", boite: "base", emplacement: "main", atq: 2, sauf: ["enchanteur"], texte: "Attaque deux fois si la cible est un orc." },
+  "sceptre-de-telekinesie": { nom: "Sceptre de télékinésie", type: "artefact", boite: "base", parQuete: true, texte: "Un monstre passe son prochain tour. Il résiste s’il obtient un 6 avec un dé rouge par point d’Esprit." },
+  "talisman-de-la-connaissance": { nom: "Talisman de la connaissance", type: "artefact", boite: "base", espritMax: 1 },
+  "armure-de-borin": { nom: "Armure de Borin", type: "artefact", boite: "base", emplacement: "corps", def: 2, sauf: ["enchanteur"], texte: "Ne ralentit pas. Compatible avec le casque et le bouclier." },
+  "diademe-de-forgebraise": { nom: "Diadème de Forgebraise", type: "artefact", boite: "delthrak", emplacement: "tete", def: 1, pvMax: 1, texte: "Incompatible avec le casque." },
+  "bracelets-de-la-nature": { nom: "Bracelets de la nature", type: "artefact", boite: "delthrak", emplacement: "corps", def: 1, cases: 2, texte: "Terrain difficile et mobilier se traversent librement. Compatible avec le casque et le bouclier." },
+  "bracelet-garde-croc": { nom: "Bracelet Garde-croc", type: "artefact", boite: "delthrak", parQuete: true, texte: "Appelle un allié vélociraptor. S’il est vaincu, le bracelet revient après deux quêtes réussies sans lui." },
+  "crane-de-saphir": { nom: "Crâne de saphir", type: "artefact", boite: "delthrak", emplacement: "main", atq: 2, distance: true, traits: ["À distance"], texte: "Vise un monstre dans ton champ de vision." },
+  "ceinturon-de-force": { nom: "Ceinturon de force", type: "artefact", boite: "delthrak", bonusAtq: 1, sauf: ["enchanteur"], texte: "Ne s’applique pas aux attaques à distance." },
   "relique-naine": { nom: "Relique naine ancienne", type: "tresor", valeur: 50 },
   "coeur-d-emeraude": { nom: "Cœur d’émeraude de Delthrak", type: "tresor", valeur: 75 },
 };

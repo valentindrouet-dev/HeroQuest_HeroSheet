@@ -91,10 +91,10 @@ function carteHeros(etat, h, photo) {
   const sorts = m.sortsDe(etat, h).length;
   const prets = h.prepares.filter((k) => k !== null);
   const restants = prets.filter((k) => !h.utilises.includes(k)).length;
-  const esprit = reste(h.esprit, m.statsDe(h).esprit);
+  const esprit = reste(h.esprit, m.espritMax(h));
   const puce = (i, t, o, nom) => bouton(html`${icone(i)}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
-    puce("esprit", sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.statsDe(h).esprit}`),
+    puce("esprit", sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
     sorts > 0 && puce("livre", sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
     prets.length > 0 && puce("etoile", restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
@@ -181,8 +181,8 @@ function fiche(etat, h) {
   const mission = TALENTS[h.classe]?.mission;
   const { arme } = m.combat(h);
   const sorts = m.sortsDe(etat, h).length;
-  const armure = h.sac.filter((o) => o.equipe).map(m.infos).filter((x) => x.emplacement !== "main").map((x) => x.nom);
-  return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}
+  const armure = h.sac.filter((o) => o.equipe).map(m.infos).filter((x) => x.emplacement !== "main" && (x.emplacement || x.def)).map((x) => x.nom);
+  return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.espritMax(h))}${alerte(etat, h)}${tableDes(h)}
     <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", traits(arme))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
       sorts ? conduite("Sorts disponibles", sorts - h.lances.length, "sorts") : ""
     }${TALENTS[h.classe] ? conduite("Talents préparés", prets.length, "talents") : conduite("Capacités", CLASSES[h.classe].capacites.length, "talents")}</ul>${
@@ -206,9 +206,11 @@ export function detailObjet(x) {
     x.bonusAtq && html`${jet(signe(x.bonusAtq), "crane", "d’attaque")} au contact`,
     x.def && jet(signe(x.def), "lion", "de défense"),
     x.pvMax && `${signe(x.pvMax)} PV max`,
+    x.espritMax && `${signe(x.espritMax)} Esprit max`,
     x.cases && `${signe(x.cases)} cases`,
     x.des && html`${jet(x.des, "rouge", "de déplacement")} au plus`,
     ...(x.traits || (x.distance ? ["À distance"] : [])),
+    x.pour && `${CLASSES[x.pour].nom} seulement`,
     x.valeur && html`Vaut ${somme(x.valeur)}`,
   ].filter(Boolean);
   return bonus.length ? enPhrase(bonus) : "";
@@ -219,6 +221,28 @@ export function description(x) {
   return detail && x.texte ? html`${detail}. ${x.texte}` : detail || x.texte || "";
 }
 
+// Bouton d'un pouvoir : une fois par quête, ou une seule fois pour les objets qui se consomment.
+function pouvoir(etat, h, o, x) {
+  const arg = { id: h.id, o: o.id };
+  const inerte = h.etat === "mort" || (x.effet === "resurrection" ? !m.groupe(etat).some((y) => y.etat === "mort") : !m.enQuete(etat, h));
+  if (x.unique) return bouton("Utiliser", "utiliserObjet", arg, { off: inerte });
+  if (!x.parQuete || (m.equipable(x) && !o.equipe)) return "";
+  return bouton(o.utilise ? html`${icone("ok")}Utilisé` : "Utiliser", "utiliserObjet", arg, { off: inerte, appuye: !!o.utilise });
+}
+
+// Fenêtre « Trouvaille » : les artefacts de chaque boîte restent repliés tant qu'on ne les demande pas.
+const plat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
+export function trouvailles(id, q) {
+  const prendre = ([ref, x]) => html`<li><div><b>${x.nom}</b><small>${description(x)}</small></div>${bouton("Prendre", "ramasser", { id, ref }, { nom: `Prendre ${x.nom}` })}</li>`;
+  const tous = Object.entries(OBJETS);
+  if (q)
+    return html`${bouton(html`${icone("plus")}Créer « ${q} »`, "objetLibre", { id, nom: q }, { classe: "large" })}<ul class="liste">${tous.filter(([, x]) => (x.prix || q.length >= 3) && plat(x.nom).includes(plat(q))).map(prendre)}</ul>`;
+  const coffres = Object.entries(BOITES)
+    .map(([b, nom]) => [nom, tous.filter(([, x]) => x.type === "artefact" && x.boite === b).sort(([, x], [, y]) => x.nom.localeCompare(y.nom, "fr"))])
+    .filter(([, l]) => l.length);
+  return html`<h3>Artefacts</h3>${coffres.map(([nom, l]) => html`<details><summary>${nom}<small>${l.length} artefacts</small>${icone("suite")}</summary><ul class="liste">${l.map(prendre)}</ul></details>`)}<h3>Équipement et potions</h3><ul class="liste">${tous.filter(([, x]) => x.prix).map(prendre)}</ul>`;
+}
+
 function sac(etat, h) {
   const objets = h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => b.equipe - a.equipe);
   return html`${tableDes(h)}<div class="bourse">${PIECE}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${
@@ -226,10 +250,9 @@ function sac(etat, h) {
       ? html`<ul class="liste">${objets.map(([o, x]) => {
           const action =
             x.type === "potion" ? bouton("Boire", "boire", { id: h.id, o: o.id }, { off: h.etat === "mort" })
-            : x.parQuete ? bouton(o.utilise ? html`${icone("ok")}Utilisé` : "Utiliser", "utiliserObjet", { id: h.id, o: o.id }, { off: !m.enQuete(etat, h), appuye: o.utilise })
             : m.equipable(x) ? (m.autorise(h, x) ? bouton(o.equipe ? html`${icone("ok")}Équipé` : "Équiper", "equiper", { id: h.id, o: o.id }, { appuye: o.equipe }) : html`<small>Transporte seulement</small>`)
             : "";
-          return rangee(x.nom, description(x), html`${action}${bouton(icone("suite"), "objet", { id: h.id, o: o.id }, { classe: "discret", nom: `Options pour ${x.nom}` })}`, o.equipe ? "porte" : "", imageDe(o.ref));
+          return rangee(x.nom, description(x), html`${action}${pouvoir(etat, h, o, x)}${bouton(icone("suite"), "objet", { id: h.id, o: o.id }, { classe: "discret", nom: `Options pour ${x.nom}` })}`, o.equipe ? "porte" : "", imageDe(o.ref));
         })}</ul>`
       : html`<p class="vide">Le sac est vide.</p>`
   }${bouton(html`${icone("plus")}Ajouter une trouvaille`, "trouvaille", { id: h.id }, { classe: "large" })}`;
@@ -332,7 +355,7 @@ export const effectif = (etat, boites, photo) =>
     const p = PERSOS[perso];
     const j = m.combat(h);
     const pv = m.pvMax(h);
-    const { esprit } = m.statsDe(h);
+    const esprit = m.espritMax(h);
     const boite = c.nomDe({ id: p.boites.find((b) => c.trouver(boites, b)) ?? p.boites[0] });
     const etatCivil = [h.nom && p.nom, h.etat === "mort" ? mort(h) : !neuf && `niveau ${m.niveau(h)}`, boite].filter(Boolean).join(", ");
     return html`<label class="perso c-${h.classe}"><input type="checkbox" name="persos" value="${perso}" data-classe="${h.classe}" data-change="effectif"${present ? html` checked` : ""} />${portrait(h, photo, "table")}<span class="qui"><b>${m.nomDe(h)}</b><small>${etatCivil[0].toUpperCase() + etatCivil.slice(1)}</small><span class="valeurs" role="img" aria-label="${pv} PV, ${esprit} Esprit, attaque ${des(j.atq)}, défense ${des(j.def)}, déplacement ${des(j.dep)}"><i>${icone("coeur")}${pv}</i><i>${icone("esprit")}${esprit}</i><i>${de("crane")}${j.atq}</i><i>${de("lion")}${j.def}</i><i>${de("rouge")}${j.dep}</i></span><small>${h.sac.filter((o) => o.equipe).map((o) => m.infos(o).nom).join(", ") || "Mains nues"}</small></span>${icone("ok")}</label>`;

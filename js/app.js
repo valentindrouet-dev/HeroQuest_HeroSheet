@@ -347,8 +347,26 @@ const actions = {
     modifier(`${objet.equipe ? "Retiré" : "Équipé"} : ${m.infos(objet).nom}`, () => m.equiper(h, o));
   },
   utiliserObjet({ id, o }) {
-    const objet = H(id).sac.find((x) => x.id === o);
+    const h = H(id);
+    const objet = h.sac.find((x) => x.id === o);
+    const x = m.infos(objet);
+    if (x.effet === "resurrection")
+      return ouvrir(x.nom, html`<p>${x.texte}</p><h3>Ressusciter</h3>${choixHeros(m.groupe(etat).filter((y) => y.etat === "mort"), "ressusciter", { id, o }, (y) => `${m.pvMax(y)} PV`)}`);
+    if (x.effet === "recharge" && !objet.utilise)
+      return ouvrir(
+        x.nom,
+        h.lances.length
+          ? html`<p>Quel sort relancer ?</p>${h.lances.map((s) => bouton(SORTS[s].nom, "recharger", { id, o, s }, { classe: "large" }))}`
+          : html`<p>${x.texte}</p><p>Lance d’abord le sort une première fois, puis reviens ici.</p>`,
+      );
+    if (x.unique) return confirmer(x.nom, x.texte, "Utiliser", "jeterOui", { id, o });
     modifier(`${objet.utilise ? "Rétabli" : "Utilisé"} : ${m.infos(objet).nom}`, () => (objet.utilise = !objet.utilise));
+  },
+  ressusciter({ id, o, vers }) {
+    modifier(`${m.nomDe(H(vers))} revient à la vie`, () => m.ressusciter(H(id), o, H(vers)));
+  },
+  recharger({ id, o, s }) {
+    modifier(`À nouveau disponible : ${SORTS[s].nom}`, () => m.recharger(H(id), o, s));
   },
   objet({ id, o }) {
     const h = H(id);
@@ -403,7 +421,7 @@ const actions = {
   trouvaille({ id }) {
     ouvrir(
       "Trouvaille",
-      html`<label>Nom de la carte<input id="recherche" type="search" autocomplete="off" maxlength="80" data-input="recherche" placeholder="Ex. Bouclier, potion, artefact" /></label><p class="aide">Les artefacts apparaissent quand tu tapes leur nom, pour ne rien dévoiler.</p><div id="resultats" data-id="${id}"></div>`,
+      html`<label>Nom de la carte<input id="recherche" type="search" autocomplete="off" maxlength="80" data-input="recherche" placeholder="Ex. Bouclier, potion, artefact" /></label><p class="aide">Tape son nom, ou ouvre la boîte d’où vient la carte.</p><div id="resultats" data-id="${id}"></div>`,
     );
     chercher();
   },
@@ -793,11 +811,7 @@ function suivreCollection(libelle) {
 }
 
 function chercher() {
-  const q = $("recherche").value.trim();
-  const plat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
-  const { id } = $("resultats").dataset;
-  const trouves = Object.entries(OBJETS).filter(([, x]) => (x.prix || q.length >= 3) && plat(x.nom).includes(plat(q)));
-  $("resultats").innerHTML = html`${q ? bouton(html`${icone("plus")}Créer « ${q} »`, "objetLibre", { id, nom: q }, { classe: "large" }) : ""}<ul class="liste">${trouves.map(([ref, x]) => html`<li><div><b>${x.nom}</b><small>${vues.detailObjet(x)}</small></div>${bouton("Prendre", "ramasser", { id, ref }, { nom: `Prendre ${x.nom}` })}</li>`)}</ul>`;
+  $("resultats").innerHTML = vues.trouvailles($("resultats").dataset.id, $("recherche").value.trim());
 }
 
 /* ---------- Import, export, photos ---------- */

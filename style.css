@@ -398,6 +398,18 @@ small:has(.jet) { margin-top: 4px; }
 .liste .case { flex: 1; }
 .liste .fait > div, .liste .fait > .vignette { opacity: 0.6; }
 .conduites + .liste { border-top: 1px solid #b28b6080; }
+/* Arme à pouvoir : « Équipé » au-dessus de « Utiliser », pour laisser sa place au texte. */
+.actions:has([data-action="equiper"] + [data-action="utiliserObjet"]) { display: grid; grid-template-columns: auto auto; gap: 6px 2px; align-items: center; }
+[data-action="equiper"] + [data-action="utiliserObjet"] { grid-row: 2; }
+[data-action="equiper"] + [data-action="utiliserObjet"] + .discret { grid-row: 1 / 3; }
+details { border: 1px solid var(--hq-bord); border-radius: 5px; background: var(--hq-ivoire); }
+details + details { margin-top: 8px; }
+details .liste { padding-inline: 12px; border-top: 1px solid #b28b6080; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; font-weight: 700; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary small { margin-left: auto; }
+summary .ic { width: 16px; height: 16px; flex: none; color: var(--hq-brun); }
+[open] > summary .ic { rotate: 90deg; }
 .actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .actions small { max-width: 92px; text-align: right; }
 .liste .actions > button:not(.pas, .discret) { padding-inline: 10px; font-size: 0.9375rem; }
