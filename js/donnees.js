@@ -101,7 +101,7 @@ export const EMPLACEMENTS = {
 // atq : dés lancés avec l'arme. bonusAtq : dés ajoutés au corps à corps.
 // des : nombre maximum de dés de déplacement. cases : cases ajoutées au jet.
 // sauf : classes exclues. pour : seule classe autorisée. parQuete : sert une fois par quête.
-// unique : quitte le sac une fois utilisé. boite : où trouver la carte d'un artefact.
+// reprise : vendu chez l'alchimiste, mais l'armurerie le rachète. unique : quitte le sac une fois utilisé. boite : où trouver la carte d'un artefact.
 const SANS_METAL = ["enchanteur", "druide", "explorateur"];
 export const OBJETS = {
   // Cartes Équipement de la boîte de base : noms, dés et prix des cartes françaises.
@@ -123,8 +123,8 @@ export const OBJETS = {
   // Boutique de l'alchimiste, livret des Jungles de Delthrak. Rapidité et eau bénite : boîte de base.
   "sang-de-serpent": { nom: "Potion de sang de serpent", prix: 50, type: "potion", boutique: "alchimiste", effet: "venin", texte: "Soigne la paralysie due au venin." },
   "agilite-arachneenne": { nom: "Élixir d’agilité arachnéenne", prix: 100, type: "potion", boutique: "alchimiste", texte: "Traverse oubliettes révélées, terrain difficile, mobilier et monstres. Prend fin à la première blessure." },
-  "potion-de-rapidite": { nom: "Potion de rapidité", prix: 200, type: "potion", boutique: "alchimiste", texte: "Lance deux fois plus de dés à ton prochain déplacement. Se boit à tout moment." },
-  "eau-benite": { nom: "Eau bénite", prix: 400, type: "outil", boutique: "alchimiste", unique: true, texte: "Au lieu d’attaquer, détruit un squelette, un zombie ou une momie. Ne sert qu’une fois." },
+  "potion-de-rapidite": { nom: "Potion de rapidité", prix: 200, type: "potion", boutique: "alchimiste", reprise: true, texte: "Lance deux fois plus de dés à ton prochain déplacement. Se boit à tout moment." },
+  "eau-benite": { nom: "Eau bénite", prix: 400, type: "outil", boutique: "alchimiste", reprise: true, unique: true, texte: "Au lieu d’attaquer, détruit un squelette, un zombie ou une momie. Ne sert qu’une fois." },
   "sagesse-ancestrale": { nom: "Potion de sagesse ancestrale", prix: 400, type: "potion", boutique: "alchimiste", effet: "sagesse", texte: "Récupère un sort ou un talent déjà utilisé. Une seule par héros et par quête." },
   guerison: { nom: "Potion de guérison", prix: 500, type: "potion", boutique: "alchimiste", effet: "de-rouge", texte: "Lance un dé rouge et récupère autant de PV." },
 

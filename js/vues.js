@@ -161,7 +161,8 @@ const jauge = (h, cle, nom, max) =>
 
 function tableDes(h) {
   const c = m.combat(h);
-  return html`<dl class="trio"><div><dt>Attaque</dt><dd>${de("crane")}${des(c.atq)}</dd></div><div><dt>Défense</dt><dd>${de("lion")}${des(c.def)}</dd></div><div><dt>Déplacement</dt><dd>${de("rouge")}${des(c.dep)}</dd>${c.cases ? html`<dd><small>${signe(c.cases)} cases</small></dd>` : ""}</div></dl>`;
+  const nombre = (n, face) => html`<dd class="nombre"><b>${n}</b>${de(face, n > 1 ? "dés" : "dé")}</dd>`;
+  return html`<dl class="trio"><div><dt>Attaque</dt>${nombre(c.atq, "crane")}</div><div><dt>Défense</dt>${nombre(c.def, "lion")}</div><div><dt>Déplacement</dt>${nombre(c.dep, "rouge")}${c.cases ? html`<dd><small>${signe(c.cases)} cases</small></dd>` : ""}</div></dl>`;
 }
 
 const rangee = (titre, texte, actions, classe = "", image) =>
@@ -245,7 +246,7 @@ export function trouvailles(id, q) {
 
 function sac(etat, h) {
   const objets = h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => b.equipe - a.equipe);
-  return html`${tableDes(h)}<div class="bourse">${PIECE}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${
+  return html`${tableDes(h)}<div class="bourse">${PIECE}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${h.etat === "mort" ? "" : html`<div class="cote-a-cote">${m.vivants(etat, h).length ? bouton("Échanger", "echanger", { id: h.id }) : ""}${m.enVille(etat) ? bouton("Revendre", "revendre", { id: h.id }) : ""}</div>`}${
     objets.length
       ? html`<ul class="liste">${objets.map(([o, x]) => {
           const action =
@@ -256,6 +257,32 @@ function sac(etat, h) {
         })}</ul>`
       : html`<p class="vide">Le sac est vide.</p>`
   }${bouton(html`${icone("plus")}Ajouter une trouvaille`, "trouvaille", { id: h.id }, { classe: "large" })}`;
+}
+
+// Objets d'un héros, ceux qu'il porte en premier ou en dernier.
+const rangement = (h, sens) => h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => sens * (a.equipe - b.equipe));
+const coche = (o) => (o.equipe ? html` ${icone("ok")}<span class="lecteur">, équipé</span>` : "");
+
+// Fenêtre « Échanger » : les deux sacs côte à côte, un objet touché change de sac.
+export function troc(h, v, autres, photo) {
+  const cote = (de, vers) => html`<section class="c-${de.classe}"><h3>${m.nomDe(de)}</h3>${
+    de.sac.length
+      ? rangement(de, -1).map(([o, x]) => bouton(
+          html`<b>${x.nom}${coche(o)}</b><small>${m.equipable(x) && !m.autorise(vers, x) ? `Interdit : ${m.nomDe(vers)}` : detailObjet(x)}</small>`,
+          "passer", { id: h.id, avec: v.id, de: de.id, vers: vers.id, o: o.id }, { classe: o.equipe ? "porte" : "" }))
+      : html`<p class="vide">Sac vide</p>`
+  }</section>`;
+  return html`${autres.length > 1 ? html`<div class="hq-bande" role="group" aria-label="Échanger avec">${autres.map((a) => bouton(portrait(a, photo, "medaillon"), "echanger", { id: h.id, avec: a.id }, { appuye: a === v, nom: `Avec ${m.nomDe(a)}` }))}</div>` : ""}<p class="aide centre">Touche un objet pour le passer à l’autre.</p><div class="troc">${cote(h, v)}${cote(v, h)}</div>`;
+}
+
+// Onglet « Revendre » : ce que l'armurerie reprend au héros.
+function revente(h) {
+  const reprises = rangement(h, 1).filter(([, x]) => m.prixRevente(x));
+  return html`<p class="aide">Moitié du prix d’achat. Les artefacts et les potions de Delthrak ne se revendent pas.</p>${
+    reprises.length
+      ? html`<ul class="liste">${reprises.map(([o, x]) => rangee(html`${x.nom}${coche(o)}`, description(x), bouton(html`${m.prixRevente(x)} ${PIECE}`, "vendre", { id: h.id, o: o.id }, { off: h.etat === "mort", nom: `Revendre ${x.nom} pour ${m.prixRevente(x)} PO` }), "", imageDe(o.ref)))}</ul>`
+      : html`<p class="vide">${m.nomDe(h)} n’a rien à revendre.</p>`
+  }`;
 }
 
 // L'Elfe prend une école, l'Enchanteur garde les trois autres : le choix se fait chez l'un comme chez l'autre.
@@ -342,11 +369,11 @@ function ville(etat, { h, boutique, photo }) {
   return html`<h1 class="hq-titre">La halte</h1>
     <h2>Le groupe</h2><div class="ligne"><p>${m.groupe(etat).map(m.nomDe).join(", ")}</p>${bouton("Changer", "composer")}</div>
     <h2>Les boutiques</h2>${bande(etat, h, photo, (x) => html`${PIECE}${x.or}`, (x) => `${x.or} PO`)}
-    <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"]], boutique, "boutique")}
-    <ul class="liste volet">${articles.map(([ref, x]) => {
+    <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"], ["revente", "Revendre"]], boutique, "boutique")}
+    ${boutique === "revente" ? html`<div class="volet">${revente(h)}</div>` : html`<ul class="liste volet">${articles.map(([ref, x]) => {
       const interdit = !m.autorise(h, x);
       return rangee(x.nom, interdit ? `Interdit : ${PERSOS[h.perso].nom}` : description(x), bouton(html`${x.prix} ${PIECE}`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
-    })}</ul></article>`;
+    })}</ul>`}</article>`;
 }
 
 // Tous les personnages des boîtes possédées, avec ce qu'ils portent. Cochés : ceux du groupe.

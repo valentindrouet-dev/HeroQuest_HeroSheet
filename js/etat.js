@@ -87,6 +87,9 @@ export const statsDe = (h) => h.stats || CLASSES[h.classe].stats;
 export const niveau = (h) => 1 + h.talents.length;
 export const infos = (o) => ({ ...OBJETS[o.ref], ...o });
 export const enQuete = (etat, h) => !!etat.quete?.equipe.includes(h.id);
+// Héros du groupe en état de donner, recevoir ou soigner, sans celui qui agit.
+export const vivants = (etat, sauf) =>
+  groupe(etat).filter((h) => h.etat !== "mort" && h !== sauf && (!etat.quete || enQuete(etat, h)));
 
 const portes = (h) => h.sac.filter((o) => o.equipe).map(infos);
 const somme = (liste, cle) => liste.reduce((n, o) => n + (o[cle] || 0), 0);
@@ -195,19 +198,18 @@ export function ajouterObjet(etat, h, objet) {
 }
 const objetDe = (h, id) => h.sac.find((o) => o.id === id);
 
+// Deux objets qui ne se portent pas ensemble.
+const gene = (x, y) =>
+  (x.emplacement && y.emplacement === x.emplacement) ||
+  (x.deuxMains && y.emplacement === "bras") ||
+  (x.emplacement === "bras" && y.deuxMains);
+
 export function equiper(h, id) {
   const o = objetDe(h, id);
   const x = infos(o);
   if (!o.equipe && (!equipable(x) || !autorise(h, x))) return false;
   ajuster(h, () => {
-    for (const autre of o.equipe ? [] : h.sac) {
-      const y = infos(autre);
-      if (!autre.equipe) continue;
-      const memePlace = x.emplacement && y.emplacement === x.emplacement;
-      const mains =
-        (x.deuxMains && y.emplacement === "bras") || (x.emplacement === "bras" && y.deuxMains);
-      if (memePlace || mains) autre.equipe = false;
-    }
+    for (const autre of o.equipe ? [] : h.sac) if (autre.equipe && gene(x, infos(autre))) autre.equipe = false;
     o.equipe = !o.equipe;
   });
   return true;
@@ -221,14 +223,24 @@ export function donner(de, vers, id) {
   const o = retirerObjet(de, id);
   vers.sac.push({ ...o, equipe: false });
 }
+// Échange entre héros : l'objet est porté à l'arrivée quand rien d'autre n'occupe la place.
+export function echanger(de, vers, id) {
+  donner(de, vers, id);
+  const x = infos(objetDe(vers, id));
+  if (!portes(vers).some((y) => gene(x, y))) equiper(vers, id);
+}
 export function donnerOr(de, vers, montant) {
   const n = entier(montant, 0, de.or, 0);
   de.or -= n;
   vers.or += n;
   return n;
 }
+// Livret du Miroir magique : l'armurerie reprend ce qu'elle vend, à moitié prix arrondi en dessous.
+// Un trésor garde sa valeur. Artefacts et potions du livret Delthrak : 0, ils ne se revendent pas.
+export const prixRevente = (x) => x.valeur || (x.prix && (!x.boutique || x.reprise) ? Math.floor(x.prix / 2) : 0);
+export const enVille = (etat) => !etat.quete && !etat.enchaine;
 export function vendre(h, id) {
-  h.or += infos(retirerObjet(h, id)).valeur || 0;
+  h.or += prixRevente(infos(retirerObjet(h, id)));
 }
 export function acheter(etat, h, ref, prix = OBJETS[ref].prix) {
   if (etat.quete || etat.enchaine || h.etat === "mort" || h.or < prix) return null;

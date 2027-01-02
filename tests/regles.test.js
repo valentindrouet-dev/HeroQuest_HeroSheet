@@ -70,6 +70,37 @@ test("les artefacts comptent dans les dés et les PV", () => {
   assert.equal(m.combat(barbare).atq, 3, "le ceinturon n'aide pas à distance");
 });
 
+test("échange : porté à l'arrivée si la place est libre et la classe autorisée", () => {
+  const { e, barbare, nain, enchanteur } = depart();
+  const porte = (h) => h.sac.filter((o) => o.equipe).map((o) => o.ref);
+  const [epee] = barbare.sac;
+  m.echanger(barbare, nain, epee.id);
+  assert.deepEqual([porte(barbare), porte(nain)], [[], ["epee-courte"]], "le Nain garde son arme en main");
+  m.echanger(nain, barbare, epee.id);
+  assert.deepEqual(porte(barbare), ["epee-large"], "un aller-retour ne change rien");
+  const hache = mettre(e, barbare, "hache-de-combat");
+  const bouclier = m.ajouterObjet(e, nain, { ref: "bouclier" });
+  m.echanger(nain, barbare, bouclier.id);
+  assert.ok(hache.equipe && !porte(barbare).includes("bouclier"), "deux mains déjà prises");
+  m.echanger(barbare, enchanteur, bouclier.id);
+  assert.ok(!porte(enchanteur).includes("bouclier"), "interdit à l'Enchanteur");
+  const potion = m.ajouterObjet(e, nain, { ref: "guerison" });
+  m.echanger(nain, enchanteur, potion.id);
+  assert.equal(enchanteur.sac.find((o) => o.id === potion.id).equipe, false);
+});
+
+test("revente : moitié du prix arrondie en dessous, rien pour les artefacts", () => {
+  const prix = (ref) => m.prixRevente(OBJETS[ref]);
+  assert.deepEqual(["epee-longue", "dague", "casque", "eau-benite", "potion-de-rapidite"].map(prix), [175, 12, 62, 200, 100]);
+  assert.deepEqual(["guerison", "armure-de-borin", "elixir-de-vie"].map(prix), [0, 0, 0]);
+  assert.equal(prix("relique-naine"), 50, "un trésor garde sa valeur");
+  assert.equal(m.prixRevente({ nom: "Objet créé à la main" }), 0);
+  const { barbare } = depart();
+  const or = barbare.or;
+  m.vendre(barbare, barbare.sac[0].id);
+  assert.deepEqual([barbare.or - or, barbare.sac.length, m.combat(barbare).atq], [125, 0, 1]);
+});
+
 test("les seize cartes Équipement de la boîte de base : nom, prix, dés, interdits", () => {
   // nom, prix, dés d'attaque, dés de défense, interdit à l'Enchanteur, exclut le bouclier
   const cartes = {

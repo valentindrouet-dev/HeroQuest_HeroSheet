@@ -123,10 +123,11 @@ function aller(changements) {
 
 // Toute modification passe ici : sauvegarde, affichage, annonce pour VoiceOver.
 // Rien ne surgit à l'écran et rien ne s'annule : ce qui ne se reprend pas à la main demande d'abord confirmation.
-function modifier(libelle, action) {
+// ensuite : ce que devient la fenêtre ouverte, fermée par défaut.
+function modifier(libelle, action, ensuite = fermer) {
   const suite = action();
   copieFaite = "";
-  fermer();
+  ensuite();
   afficher();
   annoncer(libelle);
   enregistrer(); // en dernier : son alerte doit rester ouverte
@@ -143,7 +144,7 @@ const confirmer = (titre, texte, oui, action, args, non = "Retour") =>
   ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "hq-metal" })}${bouton(non, "fermer", {}, { classe: "large" })}`);
 const champ = (nom, valeur, { libelle, min = 0, max = 99, id = nom }) =>
   html`<label>${libelle}<input id="${id}" name="${nom}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${valeur}" required /></label>`;
-const vivants = (sauf) => m.groupe(etat).filter((h) => h.etat !== "mort" && h !== sauf && (!etat.quete || m.enQuete(etat, h)));
+const vivants = (sauf) => m.vivants(etat, sauf);
 const choixHeros = (liste, action, args, sous = () => "") =>
   liste.map((h) => bouton(html`${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${sous(h)}</small>`, action, { ...args, vers: h.id }, { classe: `large choix c-${h.classe}` }));
 
@@ -371,22 +372,41 @@ const actions = {
   objet({ id, o }) {
     const h = H(id);
     const x = m.infos(h.sac.find((y) => y.id === o));
-    const autres = m.groupe(etat).filter((y) => y !== h && y.etat !== "mort");
+    const autres = vivants(h);
+    const prix = x.valeur || m.enVille(etat) ? m.prixRevente(x) : 0;
     ouvrir(
       x.nom,
       html`<p>${vues.description(x) || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
-        x.valeur ? bouton(html`Vendre pour ${vues.somme(x.valeur)}`, "vendre", { id, o }, { classe: "large" }) : ""
+        prix && h.etat !== "mort" ? bouton(html`Revendre pour ${vues.somme(prix)}`, "vendre", { id, o }, { classe: "large" }) : ""
       }${bouton("Jeter ou perdre", "jeter", { id, o }, { classe: "large danger" })}`,
     );
   },
   donner({ id, o, vers }) {
     const [h, v] = [H(id), H(vers)];
     const nom = m.infos(h.sac.find((x) => x.id === o)).nom;
-    modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.donner(h, v, o));
+    modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.echanger(h, v, o));
+  },
+  echanger({ id, avec }) {
+    const h = H(id);
+    const autres = vivants(h);
+    const contenu = vues.troc(h, autres.find((y) => y.id === avec) ?? autres[0], autres, photo);
+    // Déjà ouverte, la fenêtre garde sa place et son défilement.
+    if ($("feuille").open) $("feuille").querySelector(".feuille-corps").innerHTML = contenu;
+    else ouvrir("Échanger", html`${contenu}`);
+  },
+  passer({ id, avec, de, vers, o }) {
+    const [h, v] = [H(de), H(vers)];
+    const { nom } = m.infos(h.sac.find((x) => x.id === o));
+    modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.echanger(h, v, o), () => actions.echanger({ id, avec }));
+  },
+  revendre({ id }) {
+    ui.boutique = "revente";
+    aller({ vue: "lieu", h: id });
   },
   vendre({ id, o }) {
-    const x = m.infos(H(id).sac.find((y) => y.id === o));
-    confirmer(x.nom, html`Vendre cet objet pour ${vues.somme(x.valeur)} ?`, "Vendre", "vendreOui", { id, o });
+    const objet = H(id).sac.find((y) => y.id === o);
+    const x = m.infos(objet);
+    confirmer(x.nom, html`${objet.equipe ? `${m.nomDe(H(id))} porte cet objet. ` : ""}Le revendre pour ${vues.somme(m.prixRevente(x))} ?`, "Revendre", "vendreOui", { id, o });
   },
   vendreOui({ id, o }) {
     modifier("Objet vendu", () => m.vendre(H(id), o));

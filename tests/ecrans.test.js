@@ -217,3 +217,24 @@ test("le sac propose le pouvoir d'un artefact au bon moment", () => {
   m.mourir(etat, nain);
   assert.deepEqual(pouvoirs(), [true]);
 });
+
+test("tableau des dés : le chiffre, puis le dé", () => {
+  const etat = m.nouvelEtat();
+  const t = String(vues.heros(etat, ui(etat)));
+  assert.match(t, /<dt>Attaque<\/dt><dd class="nombre"><b>3<\/b><img class="de" src="assets\/des\/crane\.webp" alt="dés" \/><\/dd>/);
+  assert.doesNotMatch(t.replace(/<[^>]+>/g, " "), /\d dés?/);
+});
+
+test("échanger et revendre : visibles dans le sac, revente en ville seulement", () => {
+  const etat = m.nouvelEtat();
+  const [h, nain, , enchanteur] = m.groupe(etat);
+  const sac = () => String(vues.heros(etat, ui(etat, { onglet: "sac" })));
+  assert.ok(sac().includes('data-action="echanger"') && sac().includes('data-action="revendre"'));
+  m.ajouterObjet(etat, h, { ref: "elixir-de-vie" });
+  const t = String(vues.lieu(etat, ui(etat, { boutique: "revente" })));
+  assert.deepEqual([compter(t, 'data-action="vendre"'), /Revendre Épée barbare pour 125 PO/.test(t), t.includes("Élixir de vie")], [1, true, false]);
+  const troc = String(vues.troc(h, enchanteur, [nain, enchanteur], () => null));
+  assert.match(troc, /Épée barbare.*Interdit : Enchanteur/s);
+  m.commencer(etat, "base-1", "", etat.groupe);
+  assert.ok(sac().includes('data-action="echanger"') && !sac().includes('data-action="revendre"'));
+});

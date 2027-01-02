@@ -384,6 +384,8 @@ small:has(.jet) { margin-top: 4px; }
 .trio > div + div { border-left: 1px solid var(--hq-bord); }
 .trio dt { padding: 5px 2px; border-bottom: 1px solid var(--hq-bord); font-size: min(0.9375rem, 3.9vw); line-height: 1.2; }
 .trio dd { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; font-size: 1.0625rem; }
+.trio .nombre { gap: 6px; min-height: 40px; }
+.nombre b { font-size: 1.875rem; line-height: 1; }
 .trio dd + dd { min-height: 0; margin-top: -6px; padding-bottom: 5px; }
 .conduites li + li { background: var(--double-filet); background-position: top, 50% 3px; }
 .conduites button { display: flex; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; background: none; gap: 9px; text-align: left; }
@@ -418,6 +420,18 @@ summary .ic { width: 16px; height: 16px; flex: none; color: var(--hq-brun); }
 .bourse .ic { color: #96590f; }
 .bourse .piece { width: 30px; height: 30px; }
 .bourse button { margin-left: auto; }
+.volet > .aide:first-child { margin-top: 10px; }
+.cote-a-cote { display: flex; gap: 10px; margin: 8px 0 4px; }
+.cote-a-cote > * { flex: 1; margin: 0; }
+/* Échange : un sac par colonne. */
+.troc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.troc h3 { margin: 4px 0 8px; color: var(--classe); text-align: center; overflow-wrap: anywhere; }
+.troc button { position: relative; display: block; width: 100%; margin: 0 0 8px; padding: 8px 9px; text-align: left; overflow-wrap: anywhere; }
+.troc small { display: block; }
+.troc b > .ic, .liste b > .ic { width: 15px; height: 15px; vertical-align: -2px; color: #2f6b3c; }
+.troc b > .ic { position: absolute; top: 11px; right: 8px; }
+.troc .porte b { display: block; padding-right: 16px; }
+.troc .porte { border-color: #2f6b3c; }
 .gain { width: 104px; margin: 0; font-size: 0.875rem; }
 
 .volet > .onglets { margin: 12px 0; }
