@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "e0204f6b2354";
+const VERSION = "a122830eb322";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -114,7 +114,6 @@ const FICHIERS = [
   "./assets/icones/dome.webp",
   "./assets/icones/double-hache.webp",
   "./assets/icones/eau-benite.webp",
-  "./assets/icones/eclat.webp",
   "./assets/icones/ecu.webp",
   "./assets/icones/elixir-de-vie.webp",
   "./assets/icones/epee-claire.webp",

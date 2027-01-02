@@ -51,8 +51,8 @@ export const etendard = (n) =>
 
 export const nav = (etat, vue) =>
   [
-    ["table", dessin("banniere"), "Groupe"],
-    ["heros", dessin("profil"), "Héros"],
+    ["table", dessin("profil"), "Groupe"],
+    ["heros", dessin("heaume"), "Héros"],
     ["lieu", dessin(etat.quete ? "avis" : "ville"), etat.quete ? "Quête" : "Ville"],
     ["carnet", dessin("parchemin"), "Carnet"],
   ].map(([v, i, t]) =>
@@ -97,7 +97,7 @@ function carteHeros(etat, h, photo) {
   const puce = (i, t, o, nom) => bouton(html`${i}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
     puce(icone("esprit"), sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
-    sorts > 0 && puce(dessin("eclat"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
+    sorts > 0 && puce(dessin("rune"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
     prets.length > 0 && puce(dessin("talents"), restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
   const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}<span>${reste(h.pv, max)}/${max}</span></span>${segments(max, h.pv)}</div>`;
@@ -148,7 +148,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
   const choix = [
     ["fiche", html`${dessin("fiche")}Fiche`],
     ["sac", html`${dessin("sac")}Sac`],
-    ...(m.ecolesDe(etat, h).length ? [["sorts", html`${dessin("eclat")}Sorts`]] : []),
+    ...(m.ecolesDe(etat, h).length ? [["sorts", html`${dessin("rune")}Sorts`]] : []),
     ["talents", html`${dessin("talents")}${TALENTS[h.classe] ? "Talents" : "Capacités"}`],
   ];
   const o = choix.some(([v]) => v === onglet) ? onglet : "fiche";

@@ -257,6 +257,6 @@ test("icônes peintes : navigation, objets, sorts, talents et capacités ont la 
   const quete = String(vues.nav(etat, "table"));
   const ecrans = [ville, quete, String(vues.heros(etat, ui(etat))), String(vues.trouvailles(h.id, ""))].join("");
   for (const [f] of ecrans.matchAll(/assets\/icones\/[\w-]+\.webp/g)) existe(f, "écran");
-  for (const [nom, titre, barre] of [["banniere", "Groupe", ville], ["profil", "Héros", ville], ["ville", "Ville", ville], ["avis", "Quête", quete], ["parchemin", "Carnet", quete]])
+  for (const [nom, titre, barre] of [["profil", "Groupe", ville], ["heaume", "Héros", ville], ["ville", "Ville", ville], ["avis", "Quête", quete], ["parchemin", "Carnet", quete]])
     assert.match(barre, new RegExp(`icones/${nom}\\.webp"[^>]*>${titre}`));
 });
