@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as m from "../js/etat.js";
 import * as vues from "../js/vues.js";
-import { OBJETS, QUETES } from "../js/donnees.js";
+import { CLASSES, OBJETS, QUETES, SORTS } from "../js/donnees.js";
+import { TALENTS } from "../js/talents.js";
+import { imageDe, imageTalent } from "../js/illustrations.js";
 
 const ui = (etat, plus = {}) => ({ h: m.groupe(etat)[0], onglet: "fiche", voie: 0, boutique: "armurerie", photo: () => null, ...plus });
 const table = (etat) => String(vues.table(etat, ui(etat)));
@@ -240,12 +242,21 @@ test("échanger et revendre : visibles dans le sac, revente en ville seulement",
   assert.ok(sac().includes('data-action="echanger"') && !sac().includes('data-action="revendre"'));
 });
 
-test("icônes peintes : chaque image demandée existe, chaque objet du catalogue a la sienne, sauf les trésors", () => {
+test("icônes peintes : navigation, objets, sorts, talents et capacités ont la leur, et chaque fichier existe", () => {
   const etat = m.nouvelEtat();
   const [h] = m.groupe(etat);
-  const t = [String(vues.nav(etat, "table")), String(vues.heros(etat, ui(etat))), String(vues.lieu(etat, ui(etat))), String(vues.trouvailles(h.id, ""))].join("");
-  const icones = new Set([...t.matchAll(/assets\/icones\/[\w-]+\.webp/g)].map(([f]) => f));
-  for (const f of icones) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
-  for (const [ref, x] of Object.entries(OBJETS)) assert.equal(icones.has(`assets/icones/${ref}.webp`), x.type !== "tresor", ref);
-  assert.match(t, /assets\/icones\/profil\.webp"[^>]*>Héros/);
+  const existe = (f, qui) => assert.ok(f && existsSync(new URL(`../${f}`, import.meta.url)), `${qui} : ${f}`);
+  for (const cle of [...Object.keys(OBJETS), ...Object.keys(SORTS)]) existe(imageDe(cle), cle);
+  for (const [classe, c] of Object.entries(CLASSES)) {
+    const n = TALENTS[classe] ? 9 : c.capacites.length;
+    for (let k = 0; k < n; k++) existe(imageTalent(classe, k), `${classe} ${k}`);
+    assert.equal(imageTalent(classe, n), undefined, `${classe} : une image de trop`);
+  }
+  const ville = String(vues.nav(etat, "table"));
+  m.commencer(etat, "base-1", "", etat.groupe);
+  const quete = String(vues.nav(etat, "table"));
+  const ecrans = [ville, quete, String(vues.heros(etat, ui(etat))), String(vues.trouvailles(h.id, ""))].join("");
+  for (const [f] of ecrans.matchAll(/assets\/icones\/[\w-]+\.webp/g)) existe(f, "écran");
+  for (const [nom, titre, barre] of [["banniere", "Groupe", ville], ["profil", "Héros", ville], ["ville", "Ville", ville], ["avis", "Quête", quete], ["parchemin", "Carnet", quete]])
+    assert.match(barre, new RegExp(`icones/${nom}\\.webp"[^>]*>${titre}`));
 });

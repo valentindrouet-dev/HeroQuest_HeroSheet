@@ -26,15 +26,11 @@ export const html = (morceaux, ...valeurs) =>
 
 // Tracés du kit graphique, complétés par ceux d’origine (à partir de potion).
 const TRACES = {
-  table: "M3 4H10V11H3ZM14 4H21V11H14ZM3 15H10V22H3ZM14 15H21V22H14Z",
   heros: "M3 14Q2 4 12 3Q22 4 21 14L19 21 15 22 15 15 19 12 13 13 12 20 11 13 5 12 9 15 9 22 5 21ZM12 3V9",
-  ville: "M2 21V5H5V8H8V5H10V11H14V5H16V8H19V5H22V21ZM10 21V17Q12 13 14 17V21M5 12V14M19 12V14",
-  quete: "M4 20L6 17M9 13Q13 8 16 13T20 7M3 4L9 10M3 10L9 4",
   carnet: "M5 2H20V22H5Q2 20 5 17H20M4 4V19M8 2V17M14 5L17 9 14 13 11 9ZM9 20H18",
   coeur: "M12 21L3 12C-3 4 7 -1 12 6C17 -1 27 4 21 12Z",
   esprit: "M12 1L21 12 12 23 3 12ZM12 6L7 12 12 18 17 12Z",
   etoile: "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
-  livre: "M12 5Q8 2 2 4V19Q8 17 12 21Q16 17 22 19V4Q16 2 12 5ZM12 5V21M5 8L9 9M15 9L19 8",
   ok: "M4 12L9 17 20 6",
   plume: "M3 22L18 6M6 17L7 10Q12 2 22 2L20 10 15 11 18 13 12 17Z",
   suite: "M9 5L16 12 9 19",
@@ -53,7 +49,7 @@ const PLEINES = ["coeur", "esprit", "etoile"];
 export const icone = (nom) =>
   html`<svg class="ic${PLEINES.includes(nom) ? " pleine" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
 
-// Icône peinte : profil, fiche, sac ou talents.
+// Icône peinte, rangée dans assets/icones.
 export const dessin = (nom) => html`<img class="ic dessin" src="assets/icones/${nom}.webp" alt="" decoding="sync" />`;
 
 // Bouton relié à une action de app.js. args : valeurs lues par l'action.

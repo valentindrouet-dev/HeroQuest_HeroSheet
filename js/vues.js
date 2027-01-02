@@ -23,7 +23,7 @@ export function portrait(h, photo, vue) {
 }
 
 const vignette = (src) => (src ? html`<img class="vignette${src.startsWith("assets/icones/") ? " dessin" : ""}" src="${src}" alt="" />` : "");
-// Petite image d'un objet dans un bouton, ou la fiole pour une potion créée à la main.
+// Petite image d'un objet ou d'un sort dans un bouton, ou la fiole pour une potion créée à la main.
 export const iconeObjet = (o) => (imageDe(o.ref) ? html`<img class="ic dessin" src="${imageDe(o.ref)}" alt="" />` : o.ref ? "" : icone("potion"));
 const ruban = (h, balise = "span") => {
   const nom = m.nomDe(h);
@@ -51,10 +51,10 @@ export const etendard = (n) =>
 
 export const nav = (etat, vue) =>
   [
-    ["table", icone("table"), "Groupe"],
+    ["table", dessin("banniere"), "Groupe"],
     ["heros", dessin("profil"), "Héros"],
-    ["lieu", icone(etat.quete ? "quete" : "ville"), etat.quete ? "Quête" : "Ville"],
-    ["carnet", icone("carnet"), "Carnet"],
+    ["lieu", dessin(etat.quete ? "avis" : "ville"), etat.quete ? "Quête" : "Ville"],
+    ["carnet", dessin("parchemin"), "Carnet"],
   ].map(([v, i, t]) =>
     html`<button type="button" data-action="vue" data-args="${JSON.stringify({ v })}"${v === vue ? html` aria-current="page"` : ""}>${i}${t}</button>`);
 
@@ -97,7 +97,7 @@ function carteHeros(etat, h, photo) {
   const puce = (i, t, o, nom) => bouton(html`${i}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
     puce(icone("esprit"), sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
-    sorts > 0 && puce(icone("livre"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
+    sorts > 0 && puce(dessin("eclat"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
     prets.length > 0 && puce(dessin("talents"), restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
   const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}<span>${reste(h.pv, max)}/${max}</span></span>${segments(max, h.pv)}</div>`;
@@ -148,7 +148,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
   const choix = [
     ["fiche", html`${dessin("fiche")}Fiche`],
     ["sac", html`${dessin("sac")}Sac`],
-    ...(m.ecolesDe(etat, h).length ? [["sorts", html`${icone("livre")}Sorts`]] : []),
+    ...(m.ecolesDe(etat, h).length ? [["sorts", html`${dessin("eclat")}Sorts`]] : []),
     ["talents", html`${dessin("talents")}${TALENTS[h.classe] ? "Talents" : "Capacités"}`],
   ];
   const o = choix.some(([v]) => v === onglet) ? onglet : "fiche";
@@ -310,7 +310,7 @@ function sorts(etat, h) {
 
 function talents(etat, h, voie) {
   const T = TALENTS[h.classe];
-  if (!T) return html`<h2>Capacités de sa carte</h2><ul class="liste">${CLASSES[h.classe].capacites.map(([nom, texte]) => rangee(nom, texte, ""))}</ul><p class="aide">Ses talents maison restent à écrire. Ses XP sont comptés en attendant.</p>`;
+  if (!T) return html`<h2>Capacités de sa carte</h2><ul class="liste">${CLASSES[h.classe].capacites.map(([nom, texte], k) => rangee(nom, texte, "", "", imageTalent(h.classe, k)))}</ul><p class="aide">Ses talents maison restent à écrire. Ses XP sont comptés en attendant.</p>`;
   const prix = m.cout(h);
   const v = T.voies[voie];
   return html`<p class="bourse">${icone("etoile")}<b>${h.xp}</b> XP à dépenser</p>

@@ -458,6 +458,7 @@ summary .ic { width: 16px; height: 16px; flex: none; color: var(--hq-brun); }
 .coche .ic { width: 25px; height: 25px; stroke-width: 3; }
 .coche i { width: 21px; height: 21px; border: 1.5px solid var(--hq-bord); border-radius: 50%; }
 .coche[aria-pressed="true"]:disabled { opacity: 1; }
+.carte .vignette.dessin { width: 54px; height: 54px; }
 .carte .vignette { float: left; width: 64px; height: 64px; margin: 2px 10px 4px 0; }
 .mission .vignette { float: right; margin: 0 0 6px 10px; }
 .carte.prete { border-color: var(--hq-vert); box-shadow: 0 0 0 1px var(--hq-vert); }

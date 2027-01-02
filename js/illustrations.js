@@ -25,12 +25,34 @@ const ATTENDUES = [
   ...Object.values(HEROS).flatMap((h) => [`s${h.n}`, h.relique, ...h.talents.map((t) => `c${h.n}${t}`)]),
 ];
 
+// Icônes fournies avec l'application (assets/icones). Un objet porte la sienne sous sa propre clé.
+const PEINTES = {
+  "relique-naine": "rune", "coeur-d-emeraude": "coeur-vert",
+  "guerison-corporelle": "coeur", "peau-de-pierre": "roche", "passe-muraille": "portail",
+  "eau-de-guerison": "orbe-d-eau", sommeil: "lune", "voile-de-brume": "spectre",
+  genie: "genie", "vent-vif": "botte-ailee", tempete: "tornade",
+  courage: "flamme", "boule-de-feu": "boule-de-feu", "feu-du-courroux": "crane-en-feu",
+  "force-vitale": "feuille", lutin: "fees", metamorphose: "griffe",
+};
+// Dans l'ordre de talents.js, ou des capacités de donnees.js pour les classes sans talents.
+const PEINTES_TALENTS = {
+  barbare: ["hache-sanglante", "torse", "tete-de-mort", "ecu", "lances", "ancre", "banniere", "viseur", "aigle"],
+  nain: ["pieux", "ondes", "pieu-sanglant", "ecu", "bouclier-perce", "bouclier", "filon", "heaume", "acier"],
+  elfe: ["lame-noire", "epee-claire", "lame-vive", "sandale-ailee", "cible", "viseur", "feuille", "branche", "coeur"],
+  enchanteur: ["braises", "goutte-de-feu", "explosion", "constellation", "sandale-ailee", "parchemin", "dome", "ecu", "bouclier-perce"],
+  chevalier: ["banniere", "bouclier-perce", "ancre", "armure-de-plates"],
+  druide: ["branche", "cotte-de-mailles"],
+  berserker: ["hache-sanglante", "poing", "double-hache", "epee-large"],
+  explorateur: ["tete-de-mort", "pieux", "filon", "cotte-de-mailles"],
+};
+const peinte = (nom) => nom && `assets/icones/${nom}.webp`;
+
 let pack = null; // { t46: "blob:…" }
 
 export const actives = () => !!pack;
-// Icônes fournies avec l'application, quand le joueur n'a pas importé les siennes.
-export const imageDe = (cle) => pack?.[IMAGES[cle]] ?? (OBJETS[cle] && OBJETS[cle].type !== "tresor" ? `assets/icones/${cle}.webp` : undefined);
-export const imageTalent = (classe, k) => HEROS[classe] && pack?.[`c${HEROS[classe].n}${HEROS[classe].talents[k]}`];
+// Les images importées par le joueur passent avant les icônes de l'application.
+export const imageDe = (cle) => pack?.[IMAGES[cle]] ?? peinte(PEINTES[cle] ?? (OBJETS[cle] && cle));
+export const imageTalent = (classe, k) => (HEROS[classe] && pack?.[`c${HEROS[classe].n}${HEROS[classe].talents[k]}`]) ?? peinte(PEINTES_TALENTS[classe]?.[k]);
 export const imageRelique = (classe) => pack?.[HEROS[classe]?.relique];
 export const blason = (classe) => HEROS[classe] && pack?.[`s${HEROS[classe].n}`];
 
