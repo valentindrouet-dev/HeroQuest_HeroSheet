@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "1edacd3b3350";
+const VERSION = "35ab73c73d15";
 const FICHIERS = [
   "./",
   "./index.html",

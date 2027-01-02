@@ -1,5 +1,5 @@
 // Écrans. Chaque fonction reçoit l'état et renvoie du HTML, sans rien modifier.
-import { CLASSES, PERSOS, OBJETS, SORTS, ECOLES, MAGIES, MODES, QUETES, BOITES, EMPLACEMENTS } from "./donnees.js";
+import { CLASSES, PERSOS, OBJETS, SORTS, ECOLES, MAGIES, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as c from "./collection.js";
@@ -35,8 +35,12 @@ const ruban = (h, balise = "span") => {
 const de = (face, alt = "") => html`<img class="de" src="assets/des/${face}.webp" alt="${alt}" />`;
 // « 2 » suivi du dé, lu « 2 dés d’attaque » par VoiceOver.
 const jet = (n, face, sens) => html`<span class="jet">${n} ${de(face, `dé${/[2-9]/.test(n) ? "s" : ""} ${sens}`)}</span>`;
-// « 50 » suivi de la pièce, lu « 50 PO ».
-export const somme = (n) => html`<span class="jet">${n} <img class="piece" src="assets/piece.webp" alt="PO" /></span>`;
+// « 50 » en doré, suivi de la pièce, lu « 50 PO ».
+export const somme = (n) => html`<span class="jet or">${n} <img class="piece" src="assets/piece.webp" alt="PO" /></span>`;
+// Un texte venu des règles : chaque « 50 PO » y devient une somme dessinée.
+export const enPieces = (t) => html`${t.split(/([+−]?\d+) PO/).map((x, i) => (i % 2 ? somme(x) : x))}`;
+// Contenu d'une bourse : la pièce, puis le montant doré.
+export const bourse = (h) => html`${PIECE}<b class="or">${h.or}</b>`;
 export const reste = (n, max) => html`<b class="reste${n < max ? " perdu" : ""}">${n}</b>`;
 const segments = (n, plein) =>
   html`<span class="hq-segments" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`<i class="${i < plein ? "plein" : ""}"></i>`)}</span>`;
@@ -157,7 +161,7 @@ export function heros(etat, { h, onglet, voie, photo }) {
     <article class="hq-fiche c-${h.classe}">
       <div class="banniere">${portrait(h, photo, "fiche")}<div class="enseigne">${ruban(h, "h1")}${bouton(icone("plume"), "modifier", { id: h.id }, { classe: "discret", nom: `Modifier la fiche de ${m.nomDe(h)}` })}</div>
         <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? PERSOS[h.perso].nom + ", niveau\u00a0" : "Niveau\u00a0"}${m.niveau(h)}</p>
-        <div class="avoir">${bouton(html`${PIECE}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div>${m.enQuete(etat, h) && h.etat !== "mort" ? puceEtats(h) : ""}</div>
+        <div class="avoir">${bouton(bourse(h), "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div>${m.enQuete(etat, h) && h.etat !== "mort" ? puceEtats(h) : ""}</div>
       ${onglets(choix, o, "onglet")}
       <div class="volet">${{ fiche, sac, sorts, talents }[o](etat, h, voie)}</div>
     </article>`;
@@ -204,12 +208,11 @@ function fiche(etat, h) {
     }${h.notes ? html`<h2>Notes</h2><p class="hq-recit notes">${h.notes}</p>` : ""}`;
 }
 
-// « Arme, 1 [crâne], peut être lancée »
+// « 1 [crâne], peut être lancée »
 const enPhrase = (t) => html`${t.map((x, i) => html`${i ? ", " : ""}${i && typeof x === "string" ? x[0].toLowerCase() + x.slice(1) : x}`)}`;
 
-export function detailObjet(x) {
+function bonusDe(x) {
   const bonus = [
-    x.emplacement && EMPLACEMENTS[x.emplacement],
     x.emplacement === "main" && x.atq && jet(x.atq, "crane", "d’attaque"),
     x.bonusAtq && html`${jet(signe(x.bonusAtq), "crane", "d’attaque")} au contact`,
     x.def && jet(signe(x.def), "lion", "de défense"),
@@ -218,16 +221,14 @@ export function detailObjet(x) {
     x.cases && `${signe(x.cases)} cases`,
     x.des && html`${jet(x.des, "rouge", "de déplacement")} au plus`,
     ...(x.traits || (x.distance ? ["À distance"] : [])),
-    x.pour && `${CLASSES[x.pour].nom} seulement`,
     x.valeur && html`Vaut ${somme(x.valeur)}`,
   ].filter(Boolean);
   return bonus.length ? enPhrase(bonus) : "";
 }
-// Caractéristiques puis texte de la carte, ou "" pour un objet sans rien.
-export function description(x) {
-  const detail = detailObjet(x);
-  return detail && x.texte ? html`${detail}. ${x.texte}` : detail || x.texte || "";
-}
+const phrases = (...t) => t.filter(Boolean).reduce((a, b) => (a ? html`${a}${String(a).endsWith(".") ? "" : "."} ${b}` : b), "");
+// Dans les listes : ce que l'objet apporte. Dans sa fenêtre : aussi les précisions de la carte.
+export const description = (x) => phrases(bonusDe(x), x.texte);
+export const carteObjet = (x) => phrases(bonusDe(x), x.texte, x.pour && `${CLASSES[x.pour].nom} seulement.`, x.precision);
 
 // Bouton d'un pouvoir : une fois par quête, ou une seule fois pour les objets qui se consomment.
 function pouvoir(etat, h, o, x) {
@@ -253,12 +254,12 @@ export function trouvailles(id, q) {
 
 function sac(etat, h) {
   const objets = h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => b.equipe - a.equipe);
-  return html`${tableDes(h)}<div class="bourse">${PIECE}<b>${h.or}</b> pièces d’or${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${h.etat === "mort" ? "" : html`<div class="cote-a-cote">${m.vivants(etat, h).length ? bouton("Échanger", "echanger", { id: h.id }) : ""}${m.enVille(etat) ? bouton("Revendre", "revendre", { id: h.id }) : ""}</div>`}${
+  return html`${tableDes(h)}<div class="bourse">${bourse(h)}${bouton("Gérer", "or", { id: h.id }, { off: h.etat === "mort" })}</div>${
     objets.length
       ? html`<ul class="liste">${objets.map(([o, x]) => {
           const action =
             x.type === "potion" ? bouton("Boire", "boire", { id: h.id, o: o.id }, { off: h.etat === "mort" })
-            : m.equipable(x) ? (m.autorise(h, x) ? bouton(o.equipe ? html`${icone("ok")}Équipé` : "Équiper", "equiper", { id: h.id, o: o.id }, { appuye: o.equipe }) : html`<small>Transporte seulement</small>`)
+            : m.equipable(x) ? (m.autorise(h, x) ? bouton(o.equipe ? icone("ok") : "Équiper", "equiper", { id: h.id, o: o.id }, { appuye: o.equipe, classe: o.equipe ? "coche" : "", nom: o.equipe ? `${x.nom}, équipé` : `Équiper ${x.nom}` }) : html`<small>Transporte seulement</small>`)
             : "";
           return rangee(x.nom, description(x), html`${action}${pouvoir(etat, h, o, x)}${bouton(icone("suite"), "objet", { id: h.id, o: o.id }, { classe: "discret", nom: `Options pour ${x.nom}` })}`, o.equipe ? "porte" : "", imageDe(o.ref));
         })}</ul>`
@@ -270,24 +271,12 @@ function sac(etat, h) {
 const rangement = (h, sens) => h.sac.map((o) => [o, m.infos(o)]).sort(([a], [b]) => sens * (a.equipe - b.equipe));
 const coche = (o) => (o.equipe ? html` ${icone("ok")}<span class="lecteur">, équipé</span>` : "");
 
-// Fenêtre « Échanger » : les deux sacs côte à côte, un objet touché change de sac.
-export function troc(h, v, autres, photo) {
-  const cote = (de, vers) => html`<section class="c-${de.classe}"><h3>${m.nomDe(de)}</h3>${
-    de.sac.length
-      ? rangement(de, -1).map(([o, x]) => bouton(
-          html`${o.ref ? iconeObjet(o) : ""}<span><b>${x.nom}${coche(o)}</b><small>${m.equipable(x) && !m.autorise(vers, x) ? `Interdit : ${m.nomDe(vers)}` : detailObjet(x)}</small></span>`,
-          "passer", { id: h.id, avec: v.id, de: de.id, vers: vers.id, o: o.id }, { classe: o.equipe ? "porte" : "" }))
-      : html`<p class="vide">Sac vide</p>`
-  }</section>`;
-  return html`${autres.length > 1 ? html`<div class="hq-bande" role="group" aria-label="Échanger avec">${autres.map((a) => bouton(portrait(a, photo, "medaillon"), "echanger", { id: h.id, avec: a.id }, { appuye: a === v, nom: `Avec ${m.nomDe(a)}` }))}</div>` : ""}<p class="aide centre">Touche un objet pour le passer à l’autre.</p><div class="troc">${cote(h, v)}${cote(v, h)}</div>`;
-}
-
 // Onglet « Revendre » : ce que l'armurerie reprend au héros.
 function revente(h) {
   const reprises = rangement(h, 1).filter(([, x]) => m.prixRevente(x));
   return html`<p class="aide">Moitié du prix d’achat. Les artefacts et les potions de Delthrak ne se revendent pas.</p>${
     reprises.length
-      ? html`<ul class="liste">${reprises.map(([o, x]) => rangee(html`${x.nom}${coche(o)}`, description(x), bouton(html`${m.prixRevente(x)} ${PIECE}`, "vendre", { id: h.id, o: o.id }, { off: h.etat === "mort", nom: `Revendre ${x.nom} pour ${m.prixRevente(x)} PO` }), "", imageDe(o.ref)))}</ul>`
+      ? html`<ul class="liste">${reprises.map(([o, x]) => rangee(html`${x.nom}${coche(o)}`, description(x), bouton(somme(m.prixRevente(x)), "vendre", { id: h.id, o: o.id }, { off: h.etat === "mort", nom: `Revendre ${x.nom} pour ${m.prixRevente(x)} PO` }), "", imageDe(o.ref)))}</ul>`
       : html`<p class="vide">${m.nomDe(h)} n’a rien à revendre.</p>`
   }`;
 }
@@ -322,8 +311,8 @@ function talents(etat, h, voie) {
       const frein = appris ? "" : m.obstacle(etat, h, k);
       return html`<article class="carte${pret ? " prete" : ""}${appris || !frein ? "" : " fermee"}">${vignette(imageTalent(h.classe, k))}<h3>${nom}<small> - Rang ${ROMAINS[r]}</small></h3><p>${effet}</p>${
         appris ? bouton(pret ? icone("ok") : html`<i></i>`, "preparer", { id: h.id, k }, { classe: "coche", off: !!etat.quete, appuye: pret, nom: `${nom}, préparé` })
-        : frein ? html`<small class="frein">${icone("cadenas")}${frein}</small>`
-        : bouton(`Apprendre pour ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}`, "apprendre", { id: h.id, k }, { classe: "appel" })
+        : frein ? html`<small class="frein">${icone("cadenas")}<span>${enPieces(frein)}</span></small>`
+        : bouton(enPieces(`Apprendre pour ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}`), "apprendre", { id: h.id, k }, { classe: "appel" })
       }</article>`;
     })}</div>${missionDe(etat, h)}`;
 }
@@ -375,11 +364,11 @@ function ville(etat, { h, boutique, photo }) {
   const articles = Object.entries(OBJETS).filter(([, x]) => x.prix && (x.boutique || "armurerie") === boutique);
   return html`<h1 class="hq-titre">La halte</h1>
     <h2>Le groupe</h2><div class="ligne"><p>${m.groupe(etat).map(m.nomDe).join(", ")}</p>${bouton("Changer", "composer")}</div>
-    <h2>Les boutiques</h2>${bande(etat, h, photo, (x) => html`${PIECE}${x.or}`, (x) => `${x.or} PO`)}
+    <h2>Les boutiques</h2>${bande(etat, h, photo, bourse, (x) => `${x.or} PO`)}
     <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"], ["revente", "Revendre"]], boutique, "boutique")}
     ${boutique === "revente" ? html`<div class="volet">${revente(h)}</div>` : html`<ul class="liste volet">${articles.map(([ref, x]) => {
       const interdit = !m.autorise(h, x);
-      return rangee(x.nom, interdit ? `Interdit : ${PERSOS[h.perso].nom}` : description(x), bouton(html`${x.prix} ${PIECE}`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
+      return rangee(x.nom, interdit ? `Interdit : ${PERSOS[h.perso].nom}` : description(x), bouton(somme(x.prix), "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
     })}</ul>`}</article>`;
 }
 
@@ -409,7 +398,7 @@ export const parcours = (etat, x) =>
   })}</div><p class="aide">${etat.quete ? "Une quête est en cours." : etat.enchaine ? "La quête suivante s’enchaîne directement." : "Touche un numéro pour préparer cette quête."}</p>`;
 
 export const compteRendu = (l) =>
-  html`<p class="centre campagne">${l.victoire ? "Victoire" : "Échec"}<small>${[QUETES[l.ref]?.sansTitre ? "" : QUETES[l.ref] ? `${BOITES[QUETES[l.ref].boite]}, quête ${QUETES[l.ref].n}` : "Quête libre", jourLisible(l.date)].filter(Boolean).join(" · ")}</small></p><ul class="liste">${l.lignes.map((a) => html`<li><div><b>${a.nom}</b></div><span>${a.vivant ? [a.xp && `+${a.xp} XP`, a.or && `+${a.or} PO`].filter(Boolean).join(", ") || "En vie" : "Tombé au combat"}</span></li>`)}</ul>`;
+  html`<p class="centre campagne">${l.victoire ? "Victoire" : "Échec"}<small>${[QUETES[l.ref]?.sansTitre ? "" : QUETES[l.ref] ? `${BOITES[QUETES[l.ref].boite]}, quête ${QUETES[l.ref].n}` : "Quête libre", jourLisible(l.date)].filter(Boolean).join(" · ")}</small></p><ul class="liste">${l.lignes.map((a) => html`<li><div><b>${a.nom}</b></div><span>${a.vivant ? enPieces([a.xp && `+${a.xp} XP`, a.or && `+${a.or} PO`].filter(Boolean).join(", ") || "En vie") : "Tombé au combat"}</span></li>`)}</ul>`;
 
 export function carnet(etat, { carnet: partie = "campagne", collection: boites = [] } = {}) {
   return html`<h1 class="hq-titre">Carnet</h1><div class="parties">${onglets([["campagne", "Campagne"], ["collection", "Collection"]], partie, "carnet")}</div>${partie === "collection" ? collection(boites) : campagnes(etat, boites)}`;

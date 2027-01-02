@@ -17,6 +17,7 @@
   --hq-ivoire: #fff6df;
   --hq-onglet: #f0d7aa;
   --hq-or: #e6b76c;
+  --hq-dore: #a66600;
   --hq-ui: "Guilde Bastion", system-ui, sans-serif;
   --hq-texte: "Guilde Chronique", Georgia, serif;
   --hq-bandeau: url(assets/ruban.webp);
@@ -321,6 +322,8 @@ dialog::backdrop { background: #120806a6; }
 .de { width: 30px; height: 30px; flex: none; }
 .hq-des .de { width: 23px; height: 23px; }
 .jet { white-space: nowrap; }
+.or { color: var(--hq-dore); font-weight: 800; }
+.jet.or { display: inline-flex; align-items: center; gap: 0.25em; }
 small:has(.jet) { margin-top: 4px; }
 .jet .piece { width: 1.4em; height: 1.4em; margin: -0.3em 0; vertical-align: -0.27em; }
 .jet .de { width: 1.6em; height: 1.6em; margin: -0.3em 0; vertical-align: -0.17em; }
@@ -424,21 +427,13 @@ summary .ic { width: 16px; height: 16px; flex: none; color: var(--hq-brun); }
 .liste .actions > button:not(.pas, .discret) { padding-inline: 10px; font-size: 0.9375rem; }
 .bourse { display: flex; align-items: center; gap: 7px; margin: 14px 0 4px; }
 .bourse b { font-size: 1.375rem; line-height: 1; color: var(--hq-rouge); }
+.bourse .or { font-size: 1.5rem; color: var(--hq-dore); }
+.bourse.centre { justify-content: center; }
 .bourse .ic { color: #96590f; }
 .bourse .piece { width: 30px; height: 30px; }
 .bourse button { margin-left: auto; }
 .volet > .aide:first-child { margin-top: 10px; }
-.cote-a-cote { display: flex; gap: 10px; margin: 8px 0 4px; }
-.cote-a-cote > * { flex: 1; margin: 0; }
-/* Échange : un sac par colonne. */
-.troc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
-.troc h3 { margin: 4px 0 8px; color: var(--classe); text-align: center; overflow-wrap: anywhere; }
-.troc button { position: relative; display: flex; justify-content: flex-start; gap: 8px; width: 100%; margin: 0 0 9px; padding: 8px 9px; text-align: left; overflow-wrap: anywhere; }
-.troc small { display: block; }
-.troc .dessin { width: 32px; height: 32px; margin-left: -2px; }
-.troc b > .ic, .liste b > .ic { width: 15px; height: 15px; vertical-align: -2px; color: #2f6b3c; }
-.troc b > .ic { position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; padding: 4px; border-radius: 50%; background: #2f6b3c; color: #fff; stroke-width: 3.4; }
-.troc .porte { border-color: #2f6b3c; }
+.liste b > .ic { width: 15px; height: 15px; vertical-align: -2px; color: #2f6b3c; }
 .gain { width: 104px; margin: 0; font-size: 0.875rem; }
 
 .volet > .onglets { margin: 12px 0; }
@@ -453,7 +448,8 @@ summary .ic { width: 16px; height: 16px; flex: none; color: var(--hq-brun); }
 .carte p, .mission p { line-height: 1.35; text-align: justify; text-wrap: pretty; -webkit-hyphens: auto; hyphens: auto; -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 3; hyphenate-limit-chars: 7 3 3; }
 .carte button, .mission button { margin-top: 10px; clear: both; }
 /* Coche d'un talent préparé, rond vide s'il ne l'est pas : c'est aussi le bouton pour changer. */
-.carte .coche { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
+.carte .coche, .liste .actions .coche { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
+.carte .coche { position: absolute; top: 0; right: 0; }
 .coche .ic { width: 25px; height: 25px; stroke-width: 3; }
 .coche i { width: 21px; height: 21px; border: 1.5px solid var(--hq-bord); border-radius: 50%; }
 .coche[aria-pressed="true"]:disabled { opacity: 1; }
@@ -578,7 +574,6 @@ label.ligne .euros { flex: none; display: flex; align-items: center; gap: 7px; }
   .valeur .ic { width: 12px; height: 12px; }
   .hq-des { margin-inline: 4px; }
   .hq-des > * { gap: 4px; }
-  .troc .dessin { display: none; }
   .puce { gap: 3px; padding-inline: 0; min-width: 40px; font-size: 0.875rem; }
   .jauge { grid-template-columns: minmax(0, 1fr) 44px 62px 44px; }
   .jauge > span { margin-right: 10px; }

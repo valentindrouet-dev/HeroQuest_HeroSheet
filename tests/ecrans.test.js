@@ -71,10 +71,17 @@ test("talents : nom et rang sur une ligne, coche verte pour un talent préparé,
 
 test("objets : les dés sont dessinés, pas écrits", () => {
   const lu = (ref) => String(vues.description(OBJETS[ref])).replace(/<img[^>]*des\/(\w+)\.webp" alt="([^"]*)" \/>/g, "[$1|$2]").replace(/<[^>]+>/g, "");
-  assert.equal(lu("dague"), "Arme, 1 [crane|dé d’attaque], peut être lancé. Perdu une fois lancé.");
-  assert.equal(lu("epee-courte"), "Arme, 2 [crane|dés d’attaque]");
-  assert.equal(lu("casque"), "Tête, +1 [lion|dé de défense]");
-  assert.equal(lu("armure-de-plates"), "Armure, +2 [lion|dés de défense], 1 [rouge|dé de déplacement] au plus");
+  assert.equal(lu("dague"), "1 [crane|dé d’attaque], peut être lancé");
+  assert.equal(lu("epee-courte"), "2 [crane|dés d’attaque]");
+  assert.equal(lu("casque"), "+1 [lion|dé de défense]");
+  assert.equal(lu("armure-de-plates"), "+2 [lion|dés de défense], 1 [rouge|dé de déplacement] au plus");
+  assert.equal(lu("bracelets"), "+1 [lion|dé de défense]");
+  assert.equal(lu("epee-mystique"), "3 [crane|dés d’attaque]. Un dé de plus contre les squelettes, zombies et momies.");
+  for (const [ref, x] of Object.entries(OBJETS)) {
+    assert.ok(lu(ref), `${ref} : rien dans la liste`);
+    if (x.precision) assert.ok(!lu(ref).includes(x.precision) && String(vues.carteObjet(x)).endsWith(x.precision), ref);
+  }
+  assert.match(String(vues.carteObjet(OBJETS["baton-de-l-enchanteur"])), /diagonale\. Enchanteur seulement\.$/);
   assert.equal(String(vues.description({ nom: "Caillou" })), "");
   assert.equal(String(vues.description({ texte: "<b>" })), "<b>"); // échappé par l'écran qui l'affiche
   const etat = m.nouvelEtat();
@@ -103,7 +110,7 @@ test("la Ville ne lance pas de quête et affiche ses prix avec la pièce d'or", 
   for (const boutique of ["armurerie", "alchimiste"]) {
     const t = String(vues.lieu(etat, ui(etat, { boutique })));
     assert.doesNotMatch(t, /Partir en quête|École de l’Elfe/);
-    assert.match(t, /\d <img class="piece"[^>]*\/><\/button>/);
+    assert.match(t, /<span class="jet or">\d+ <img class="piece"[^>]*\/><\/span><\/button>/);
     assert.doesNotMatch(t.replace(/<[^>]+>/g, " "), /\d PO/);
     assert.match(t, /aria-label="Acheter [^"]+ pour \d+ PO"/);
   }
@@ -228,18 +235,31 @@ test("tableau des dés : le chiffre, puis le dé", () => {
   assert.doesNotMatch(t.replace(/<[^>]+>/g, " "), /\d dés?/);
 });
 
-test("échanger et revendre : visibles dans le sac, revente en ville seulement", () => {
+test("sac : une coche pour l'objet équipé, tout le reste derrière la flèche", () => {
   const etat = m.nouvelEtat();
-  const [h, nain, , enchanteur] = m.groupe(etat);
+  const [h] = m.groupe(etat);
   const sac = () => String(vues.heros(etat, ui(etat, { onglet: "sac" })));
-  assert.ok(sac().includes('data-action="echanger"') && sac().includes('data-action="revendre"'));
+  assert.doesNotMatch(sac(), />Équipé<|Échanger|Revendre/);
+  assert.match(sac(), /class="coche"[^>]*aria-pressed="true"[^>]*aria-label="Épée barbare, équipé"|aria-label="Épée barbare, équipé"[^>]*aria-pressed="true"/);
+  assert.equal(compter(sac(), 'data-action="objet"'), h.sac.length);
+  m.equiper(h, h.sac[0].id);
+  assert.match(sac(), />Équiper<\/button>/);
   m.ajouterObjet(etat, h, { ref: "elixir-de-vie" });
   const t = String(vues.lieu(etat, ui(etat, { boutique: "revente" })));
   assert.deepEqual([compter(t, 'data-action="vendre"'), /Revendre Épée barbare pour 125 PO/.test(t), t.includes("Élixir de vie")], [1, true, false]);
-  const troc = String(vues.troc(h, enchanteur, [nain, enchanteur], () => null));
-  assert.match(troc, /Épée barbare.*Interdit : Enchanteur/s);
-  m.commencer(etat, "base-1", "", etat.groupe);
-  assert.ok(sac().includes('data-action="echanger"') && !sac().includes('data-action="revendre"'));
+});
+
+test("l'or : la pièce et un montant doré, jamais « PO » ni « pièces d'or » à l'écran", () => {
+  const etat = m.nouvelEtat();
+  const [h] = m.groupe(etat);
+  Object.assign(h, { or: 120, xp: 3, talents: [0, 1, 2] });
+  const ecrans = ["fiche", "sac", "talents"].map((onglet) => String(vues.heros(etat, ui(etat, { onglet }))));
+  for (const t of [...ecrans, String(vues.lieu(etat, ui(etat, { boutique: "revente" })))]) {
+    assert.match(t, /<img class="piece"[^>]*\/><b class="or">120<\/b>/);
+    assert.doesNotMatch(t.replace(/<[^>]+>/g, " "), /\bPO\b|pièces? d’or/);
+  }
+  assert.equal(String(vues.enPieces("Il faut 3 XP et 50 PO.")).replace(/<img[^>]*>/, "*").replace(/<[^>]+>/g, ""), "Il faut 3 XP et 50 *.");
+  assert.equal(String(vues.enPieces("<b>")), "&#60;b&#62;");
 });
 
 test("icônes peintes : navigation, objets, sorts, talents et capacités ont la leur, et chaque fichier existe", () => {

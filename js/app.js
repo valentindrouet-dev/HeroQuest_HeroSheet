@@ -232,7 +232,7 @@ const actions = {
     ouvrirPour(
       h,
       "Mort au combat",
-      html`<p>Un héros présent dans la même pièce peut récupérer son sac${h.or ? ` et ses ${h.or} PO` : ""}.</p>${choixHeros(vivants(h), "mourir", { id }, () => "récupère tout")}${bouton("Personne, un monstre s’en empare", "mourir", { id, perdu: true }, { classe: "large" })}${bouton("Décider plus tard", "mourir", { id }, { classe: "large" })}`,
+      html`<p>Un héros présent dans la même pièce peut récupérer son sac${h.or ? html` et ses ${vues.somme(h.or)}` : ""}.</p>${choixHeros(vivants(h), "mourir", { id }, () => "récupère tout")}${bouton("Personne, un monstre s’en empare", "mourir", { id, perdu: true }, { classe: "large" })}${bouton("Décider plus tard", "mourir", { id }, { classe: "large" })}`,
     );
   },
   mourir({ id, vers, perdu }) {
@@ -244,7 +244,7 @@ const actions = {
     ouvrirPour(
       h,
       "Mort au combat",
-      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage au niveau 1", "remplacer", { id }, { classe: "hq-metal" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
+      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? html` et ses ${vues.somme(h.or)}` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage au niveau 1", "remplacer", { id }, { classe: "hq-metal" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
     );
   },
   remplacer({ id }) {
@@ -327,7 +327,7 @@ const actions = {
     const h = H(id);
     const t = m.talent(h, k);
     const prix = m.cout(h);
-    confirmer(t.nom, `${t.effet} Coûte ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}. Un seul apprentissage par héros entre deux quêtes.`, "Apprendre", "apprendreOui", { id, k });
+    confirmer(t.nom, vues.enPieces(`${t.effet} Coûte ${prix.xp} XP${prix.or ? ` et ${prix.or} PO` : ""}. Un seul apprentissage par héros entre deux quêtes.`), "Apprendre", "apprendreOui", { id, k });
   },
   apprendreOui({ id, k }) {
     const h = H(id);
@@ -376,7 +376,7 @@ const actions = {
     const prix = x.valeur || m.enVille(etat) ? m.prixRevente(x) : 0;
     ouvrir(
       x.nom,
-      html`<p>${vues.description(x) || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
+      html`<p>${vues.carteObjet(x) || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
         prix && h.etat !== "mort" ? bouton(html`Revendre pour ${vues.somme(prix)}`, "vendre", { id, o }, { classe: "large" }) : ""
       }${bouton("Jeter ou perdre", "jeter", { id, o }, { classe: "large danger" })}`,
     );
@@ -385,23 +385,6 @@ const actions = {
     const [h, v] = [H(id), H(vers)];
     const nom = m.infos(h.sac.find((x) => x.id === o)).nom;
     modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.echanger(h, v, o));
-  },
-  echanger({ id, avec }) {
-    const h = H(id);
-    const autres = vivants(h);
-    const contenu = vues.troc(h, autres.find((y) => y.id === avec) ?? autres[0], autres, photo);
-    // Déjà ouverte, la fenêtre garde sa place et son défilement.
-    if ($("feuille").open) $("feuille").querySelector(".feuille-corps").innerHTML = contenu;
-    else ouvrir("Échanger", html`${contenu}`);
-  },
-  passer({ id, avec, de, vers, o }) {
-    const [h, v] = [H(de), H(vers)];
-    const { nom } = m.infos(h.sac.find((x) => x.id === o));
-    modifier(`${m.nomDe(v)} reçoit : ${nom}`, () => m.echanger(h, v, o), () => actions.echanger({ id, avec }));
-  },
-  revendre({ id }) {
-    ui.boutique = "revente";
-    aller({ vue: "lieu", h: id });
   },
   vendre({ id, o }) {
     const objet = H(id).sac.find((y) => y.id === o);
@@ -461,7 +444,7 @@ const actions = {
     ouvrirPour(
       h,
       "Bourse",
-      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="centre">${h.or} PO dans la bourse</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${PIECE}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><p class="erreur centre" id="erreur" role="alert"></p><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
+      html`<form data-submit="or" data-id="${id}">${tresor ? html`<img class="tresor" src="${tresor}" alt="" />` : ""}<p class="bourse centre">${vues.bourse(h)}</p><div class="montant">${bouton(icone("moins"), "montant", { d: -5 }, { classe: "pas", nom: "5 PO de moins" })}<label>${PIECE}<span class="lecteur">Montant</span><input id="or-montant" name="montant" type="number" inputmode="numeric" min="1" max="99999" placeholder="0" required /></label>${bouton(icone("plus"), "montant", { d: 5 }, { classe: "pas", nom: "5 PO de plus" })}</div><p class="erreur centre" id="erreur" role="alert"></p><div class="deux inverse"><button class="hq-metal" value="plus">Ajouter</button><button value="moins">Retirer</button></div>${bouton(html`Ajouter un objet${icone("suite")}`, "trouvaille", { id }, { classe: "lien centre" })}${autres.length ? html`<h3>Donner ce montant à</h3><div class="deux">${autres.map((v) => html`<button value="${v.id}">${m.nomDe(v)}</button>`)}</div>` : ""}</form>`,
     );
   },
   montant({ d }) {
@@ -472,7 +455,7 @@ const actions = {
     const x = OBJETS[ref];
     ouvrir(
       x.nom,
-      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${vues.description(x)}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<p class="erreur" id="erreur" role="alert"></p><button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
+      html`<form data-submit="acheter" data-id="${id}" data-ref="${ref}"><p>${vues.carteObjet(x)}</p>${champ("prix", x.prix, { libelle: "Prix (corrige-le si ta carte dit autre chose)", max: 9999, id: "prix" })}<p class="erreur" id="erreur" role="alert"></p><button class="hq-metal">Acheter pour ${m.nomDe(H(id))}</button></form>`,
     );
   },
 
@@ -630,7 +613,7 @@ const actions = {
   regles() {
     ouvrir(
       "Règles de progression",
-      html`<div class="hq-recit"><p><b>Expérience.</b> Chaque héros survivant gagne 1 XP à sa première victoire sur une quête. Rejouer ou échouer ne rapporte rien.</p><p><b>Apprendre.</b> Un talent par héros entre deux quêtes : 1 XP au rang I, 3 au rang II, 5 au rang III. Ensuite, 3 XP et 50 PO par talent.</p><p><b>Préparer.</b> Un talent par rang, à changer librement en ville. Le rang III demande un rang I ou II de la même voie.</p><p><b>Utiliser.</b> Une fois par quête, sans dépenser d’action. Un seul talent ou relique par attaque, déplacement ou piège, pour tout le groupe. Un dé ne se relance jamais deux fois.</p><p><b>Dés ratés.</b> En attaque, tout dé sans crâne. En défense, tout dé sans bouclier blanc.</p><p><b>Avec l’iPad.</b> Applique les talents avant d’entrer le résultat dans l’application. Les jets de Zargon ne changent jamais.</p></div>`,
+      html`<div class="hq-recit"><p><b>Expérience.</b> Chaque héros survivant gagne 1 XP à sa première victoire sur une quête. Rejouer ou échouer ne rapporte rien.</p><p><b>Apprendre.</b> Un talent par héros entre deux quêtes : 1 XP au rang I, 3 au rang II, 5 au rang III. Ensuite, 3 XP et ${vues.somme(50)} par talent.</p><p><b>Préparer.</b> Un talent par rang, à changer librement en ville. Le rang III demande un rang I ou II de la même voie.</p><p><b>Utiliser.</b> Une fois par quête, sans dépenser d’action. Un seul talent ou relique par attaque, déplacement ou piège, pour tout le groupe. Un dé ne se relance jamais deux fois.</p><p><b>Dés ratés.</b> En attaque, tout dé sans crâne. En défense, tout dé sans bouclier blanc.</p><p><b>Avec l’iPad.</b> Applique les talents avant d’entrer le résultat dans l’application. Les jets de Zargon ne changent jamais.</p></div>`,
     );
   },
   nouvelle() {
@@ -694,7 +677,7 @@ const afficheDe = (ref) => vues.affiche(ref, ref ? titreConnu(ref) || `Quête ${
 
 /* ---------- Formulaires ---------- */
 
-const erreur = (t) => ($("erreur").textContent = t);
+const erreur = (t) => ($("erreur").innerHTML = vues.enPieces(t));
 
 const formulaires = {
   depart(f) {

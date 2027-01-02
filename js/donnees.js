@@ -91,34 +91,29 @@ export const PERSOS = {
   explorateur: { nom: "Explorateur", classe: "explorateur", boites: ["delthrak"] },
 };
 
-export const EMPLACEMENTS = {
-  main: "Arme",
-  tete: "Tête",
-  bras: "Bouclier",
-  corps: "Armure",
-};
-
+// emplacement : main (arme), tete, bras (bouclier) ou corps (armure).
 // atq : dés lancés avec l'arme. bonusAtq : dés ajoutés au corps à corps.
 // des : nombre maximum de dés de déplacement. cases : cases ajoutées au jet.
 // sauf : classes exclues. pour : seule classe autorisée. parQuete : sert une fois par quête.
+// texte : effet, montré dans les listes. precision : le reste de la carte, montré dans la fenêtre de l’objet.
 // reprise : vendu chez l'alchimiste, mais l'armurerie le rachète. unique : quitte le sac une fois utilisé. boite : où trouver la carte d'un artefact.
 const SANS_METAL = ["enchanteur", "druide", "explorateur"];
 export const OBJETS = {
   // Cartes Équipement de la boîte de base : noms, dés et prix des cartes françaises.
-  dague: { nom: "Poignard", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancé"], texte: "Perdu une fois lancé." },
+  dague: { nom: "Poignard", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancé"], precision: "Perdu une fois lancé." },
   baton: { nom: "Bâton", prix: 100, type: "arme", emplacement: "main", atq: 1, deuxMains: true, traits: ["Diagonale", "Deux mains"] },
   "epee-courte": { nom: "Épée courte", prix: 150, type: "arme", emplacement: "main", atq: 2, sauf: ["enchanteur"] },
-  hachette: { nom: "Hachette", prix: 200, type: "arme", emplacement: "main", atq: 2, traits: ["Peut être lancée"], sauf: ["enchanteur"], texte: "Perdue une fois lancée." },
+  hachette: { nom: "Hachette", prix: 200, type: "arme", emplacement: "main", atq: 2, traits: ["Peut être lancée"], sauf: ["enchanteur"], precision: "Perdue une fois lancée." },
   "epee-large": { nom: "Épée barbare", prix: 250, type: "arme", emplacement: "main", atq: 3, sauf: ["enchanteur"] },
   "epee-longue": { nom: "Épée longue", prix: 350, type: "arme", emplacement: "main", atq: 3, traits: ["Diagonale"], sauf: ["enchanteur"] },
-  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur", "berserker"], texte: "Jamais sur une case adjacente." },
+  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur", "berserker"], precision: "Jamais sur une case adjacente." },
   "hache-de-combat": { nom: "Hache de combat", prix: 450, type: "arme", emplacement: "main", atq: 4, deuxMains: true, traits: ["Deux mains"], sauf: ["enchanteur"] },
   casque: { nom: "Casque", prix: 125, type: "protection", emplacement: "tete", def: 1, sauf: SANS_METAL },
   bouclier: { nom: "Bouclier", prix: 150, type: "protection", emplacement: "bras", def: 1, sauf: ["enchanteur"] },
   "cotte-de-mailles": { nom: "Cotte de mailles", prix: 500, type: "protection", emplacement: "corps", def: 1, sauf: SANS_METAL },
-  bracelets: { nom: "Bracelets", prix: 550, type: "protection", emplacement: "corps", def: 1, texte: "En cuir. Compatibles avec le casque et le bouclier." },
+  bracelets: { nom: "Bracelets", prix: 550, type: "protection", emplacement: "corps", def: 1, precision: "En cuir. Compatibles avec le casque et le bouclier." },
   "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, sauf: SANS_METAL },
-  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Une chance sur deux de désamorcer un piège trouvé. Le Nain et l’Explorateur s’en passent." },
+  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Une chance sur deux de désamorcer un piège trouvé.", precision: "Le Nain et l’Explorateur s’en passent." },
 
   // Boutique de l'alchimiste, livret des Jungles de Delthrak. Rapidité et eau bénite : boîte de base.
   "sang-de-serpent": { nom: "Potion de sang de serpent", prix: 50, type: "potion", boutique: "alchimiste", effet: "venin", texte: "Soigne la paralysie due au venin." },
@@ -140,14 +135,14 @@ export const OBJETS = {
   "epee-mystique": { nom: "Épée mystique", type: "artefact", boite: "base", emplacement: "main", atq: 3, sauf: ["enchanteur"], texte: "Un dé de plus contre les squelettes, zombies et momies." },
   "poignard-spectral": { nom: "Poignard spectral", type: "artefact", boite: "base", emplacement: "main", atq: 1, parQuete: true, texte: "Une fois par quête, la cible de ton attaque ne peut pas se défendre." },
   "pourfendeuse-d-orcs": { nom: "Pourfendeuse d’orcs", type: "artefact", boite: "base", emplacement: "main", atq: 2, sauf: ["enchanteur"], texte: "Attaque deux fois si la cible est un orc." },
-  "sceptre-de-telekinesie": { nom: "Sceptre de télékinésie", type: "artefact", boite: "base", parQuete: true, texte: "Un monstre passe son prochain tour. Il résiste s’il obtient un 6 avec un dé rouge par point d’Esprit." },
+  "sceptre-de-telekinesie": { nom: "Sceptre de télékinésie", type: "artefact", boite: "base", parQuete: true, texte: "Un monstre passe son prochain tour.", precision: "Il résiste s’il obtient un 6 avec un dé rouge par point d’Esprit." },
   "talisman-de-la-connaissance": { nom: "Talisman de la connaissance", type: "artefact", boite: "base", espritMax: 1 },
-  "armure-de-borin": { nom: "Armure de Borin", type: "artefact", boite: "base", emplacement: "corps", def: 2, sauf: ["enchanteur"], texte: "Ne ralentit pas. Compatible avec le casque et le bouclier." },
-  "diademe-de-forgebraise": { nom: "Diadème de Forgebraise", type: "artefact", boite: "delthrak", emplacement: "tete", def: 1, pvMax: 1, texte: "Incompatible avec le casque." },
-  "bracelets-de-la-nature": { nom: "Bracelets de la nature", type: "artefact", boite: "delthrak", emplacement: "corps", def: 1, cases: 2, texte: "Terrain difficile et mobilier se traversent librement. Compatible avec le casque et le bouclier." },
-  "bracelet-garde-croc": { nom: "Bracelet Garde-croc", type: "artefact", boite: "delthrak", parQuete: true, texte: "Appelle un allié vélociraptor. S’il est vaincu, le bracelet revient après deux quêtes réussies sans lui." },
-  "crane-de-saphir": { nom: "Crâne de saphir", type: "artefact", boite: "delthrak", emplacement: "main", atq: 2, distance: true, traits: ["À distance"], texte: "Vise un monstre dans ton champ de vision." },
-  "ceinturon-de-force": { nom: "Ceinturon de force", type: "artefact", boite: "delthrak", bonusAtq: 1, sauf: ["enchanteur"], texte: "Ne s’applique pas aux attaques à distance." },
+  "armure-de-borin": { nom: "Armure de Borin", type: "artefact", boite: "base", emplacement: "corps", def: 2, sauf: ["enchanteur"], precision: "Ne ralentit pas. Compatible avec le casque et le bouclier." },
+  "diademe-de-forgebraise": { nom: "Diadème de Forgebraise", type: "artefact", boite: "delthrak", emplacement: "tete", def: 1, pvMax: 1, precision: "Incompatible avec le casque." },
+  "bracelets-de-la-nature": { nom: "Bracelets de la nature", type: "artefact", boite: "delthrak", emplacement: "corps", def: 1, cases: 2, texte: "Terrain difficile et mobilier se traversent librement.", precision: "Compatible avec le casque et le bouclier." },
+  "bracelet-garde-croc": { nom: "Bracelet Garde-croc", type: "artefact", boite: "delthrak", parQuete: true, texte: "Appelle un allié vélociraptor.", precision: "S’il est vaincu, le bracelet revient après deux quêtes réussies sans lui." },
+  "crane-de-saphir": { nom: "Crâne de saphir", type: "artefact", boite: "delthrak", emplacement: "main", atq: 2, distance: true, traits: ["À distance"], precision: "Vise un monstre dans ton champ de vision." },
+  "ceinturon-de-force": { nom: "Ceinturon de force", type: "artefact", boite: "delthrak", bonusAtq: 1, sauf: ["enchanteur"], precision: "Ne s’applique pas aux attaques à distance." },
   "relique-naine": { nom: "Relique naine ancienne", type: "tresor", valeur: 50 },
   "coeur-d-emeraude": { nom: "Cœur d’émeraude de Delthrak", type: "tresor", valeur: 75 },
 };
