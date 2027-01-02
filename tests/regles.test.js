@@ -70,6 +70,43 @@ test("les artefacts comptent dans les dés et les PV", () => {
   assert.equal(m.combat(barbare).atq, 3, "le ceinturon n'aide pas à distance");
 });
 
+test("les seize cartes Équipement de la boîte de base : nom, prix, dés, interdits", () => {
+  // nom, prix, dés d'attaque, dés de défense, interdit à l'Enchanteur, exclut le bouclier
+  const cartes = {
+    "hache-de-combat": ["Hache de combat", 450, 4, 0, true, true],
+    "epee-large": ["Épée barbare", 250, 3, 0, true, false],
+    "cotte-de-mailles": ["Cotte de mailles", 500, 0, 1, true, false],
+    arbalete: ["Arbalète", 350, 3, 0, true, false],
+    dague: ["Poignard", 25, 1, 0, false, false],
+    hachette: ["Hachette", 200, 2, 0, true, false],
+    casque: ["Casque", 125, 0, 1, true, false],
+    "eau-benite": ["Eau bénite", 400, 0, 0, false, false],
+    "epee-longue": ["Épée longue", 350, 3, 0, true, false],
+    "armure-de-plates": ["Armure de plates", 850, 0, 2, true, false],
+    "potion-de-rapidite": ["Potion de rapidité", 200, 0, 0, false, false],
+    bouclier: ["Bouclier", 150, 0, 1, true, false],
+    "epee-courte": ["Épée courte", 150, 2, 0, true, false],
+    baton: ["Bâton", 100, 1, 0, false, true],
+    trousse: ["Trousse à outils", 250, 0, 0, false, false],
+    bracelets: ["Bracelets", 550, 0, 1, false, false],
+  };
+  assert.equal(Object.keys(cartes).length, 16);
+  for (const [ref, [nom, prix, atq, def, interdit, sansBouclier]] of Object.entries(cartes)) {
+    const x = OBJETS[ref];
+    assert.deepEqual([x.nom, x.prix, x.atq || 0, x.def || 0], [nom, prix, atq, def], ref);
+    const { e, nain, enchanteur } = depart();
+    assert.equal(m.autorise(enchanteur, x), !interdit, ref);
+    const bouclier = mettre(e, nain, "bouclier");
+    if (m.equipable(x) && ref !== "bouclier") {
+      mettre(e, nain, ref);
+      assert.equal(bouclier.equipe, !sansBouclier, ref);
+    }
+  }
+  const { e, enchanteur } = depart();
+  mettre(e, enchanteur, "bracelets");
+  assert.equal(m.combat(enchanteur).def, 3, "l'Enchanteur peut porter les bracelets");
+});
+
 test("les quatorze artefacts de la boîte de base, avec les valeurs de leurs cartes", () => {
   const base = Object.values(OBJETS).filter((x) => x.boite === "base");
   assert.equal(base.length, 14);

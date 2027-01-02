@@ -104,23 +104,27 @@ export const EMPLACEMENTS = {
 // unique : quitte le sac une fois utilisé. boite : où trouver la carte d'un artefact.
 const SANS_METAL = ["enchanteur", "druide", "explorateur"];
 export const OBJETS = {
-  dague: { nom: "Dague", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancée"] },
+  // Cartes Équipement de la boîte de base : noms, dés et prix des cartes françaises.
+  dague: { nom: "Poignard", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancé"], texte: "Perdu une fois lancé." },
   baton: { nom: "Bâton", prix: 100, type: "arme", emplacement: "main", atq: 1, deuxMains: true, traits: ["Diagonale", "Deux mains"] },
   "epee-courte": { nom: "Épée courte", prix: 150, type: "arme", emplacement: "main", atq: 2, sauf: ["enchanteur"] },
-  hachette: { nom: "Hachette", prix: 150, type: "arme", emplacement: "main", atq: 2, traits: ["Peut être lancée"], sauf: ["enchanteur"] },
-  "epee-large": { nom: "Épée large", prix: 250, type: "arme", emplacement: "main", atq: 3, sauf: ["enchanteur"] },
+  hachette: { nom: "Hachette", prix: 200, type: "arme", emplacement: "main", atq: 2, traits: ["Peut être lancée"], sauf: ["enchanteur"], texte: "Perdue une fois lancée." },
+  "epee-large": { nom: "Épée barbare", prix: 250, type: "arme", emplacement: "main", atq: 3, sauf: ["enchanteur"] },
   "epee-longue": { nom: "Épée longue", prix: 350, type: "arme", emplacement: "main", atq: 3, traits: ["Diagonale"], sauf: ["enchanteur"] },
-  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur", "berserker"] },
+  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur", "berserker"], texte: "Jamais sur une case adjacente." },
   "hache-de-combat": { nom: "Hache de combat", prix: 450, type: "arme", emplacement: "main", atq: 4, deuxMains: true, traits: ["Deux mains"], sauf: ["enchanteur"] },
   casque: { nom: "Casque", prix: 125, type: "protection", emplacement: "tete", def: 1, sauf: SANS_METAL },
   bouclier: { nom: "Bouclier", prix: 150, type: "protection", emplacement: "bras", def: 1, sauf: ["enchanteur"] },
   "cotte-de-mailles": { nom: "Cotte de mailles", prix: 500, type: "protection", emplacement: "corps", def: 1, sauf: SANS_METAL },
+  bracelets: { nom: "Bracelets", prix: 550, type: "protection", emplacement: "corps", def: 1, texte: "En cuir. Compatibles avec le casque et le bouclier." },
   "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, sauf: SANS_METAL },
-  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Permet de désamorcer les pièges. Le Nain et l’Explorateur s’en passent." },
+  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Une chance sur deux de désamorcer un piège trouvé. Le Nain et l’Explorateur s’en passent." },
 
-  // Boutique de l'alchimiste, livret des Jungles de Delthrak.
+  // Boutique de l'alchimiste, livret des Jungles de Delthrak. Rapidité et eau bénite : boîte de base.
   "sang-de-serpent": { nom: "Potion de sang de serpent", prix: 50, type: "potion", boutique: "alchimiste", effet: "venin", texte: "Soigne la paralysie due au venin." },
   "agilite-arachneenne": { nom: "Élixir d’agilité arachnéenne", prix: 100, type: "potion", boutique: "alchimiste", texte: "Traverse oubliettes révélées, terrain difficile, mobilier et monstres. Prend fin à la première blessure." },
+  "potion-de-rapidite": { nom: "Potion de rapidité", prix: 200, type: "potion", boutique: "alchimiste", texte: "Lance deux fois plus de dés à ton prochain déplacement. Se boit à tout moment." },
+  "eau-benite": { nom: "Eau bénite", prix: 400, type: "outil", boutique: "alchimiste", unique: true, texte: "Au lieu d’attaquer, détruit un squelette, un zombie ou une momie. Ne sert qu’une fois." },
   "sagesse-ancestrale": { nom: "Potion de sagesse ancestrale", prix: 400, type: "potion", boutique: "alchimiste", effet: "sagesse", texte: "Récupère un sort ou un talent déjà utilisé. Une seule par héros et par quête." },
   guerison: { nom: "Potion de guérison", prix: 500, type: "potion", boutique: "alchimiste", effet: "de-rouge", texte: "Lance un dé rouge et récupère autant de PV." },
 

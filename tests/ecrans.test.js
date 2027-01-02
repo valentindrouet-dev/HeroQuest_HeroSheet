@@ -68,7 +68,7 @@ test("talents : nom et rang sur une ligne, coche verte pour un talent préparé,
 
 test("objets : les dés sont dessinés, pas écrits", () => {
   const lu = (ref) => String(vues.description(OBJETS[ref])).replace(/<img[^>]*des\/(\w+)\.webp" alt="([^"]*)" \/>/g, "[$1|$2]").replace(/<[^>]+>/g, "");
-  assert.equal(lu("dague"), "Arme, 1 [crane|dé d’attaque], peut être lancée");
+  assert.equal(lu("dague"), "Arme, 1 [crane|dé d’attaque], peut être lancé. Perdu une fois lancé.");
   assert.equal(lu("epee-courte"), "Arme, 2 [crane|dés d’attaque]");
   assert.equal(lu("casque"), "Tête, +1 [lion|dé de défense]");
   assert.equal(lu("armure-de-plates"), "Armure, +2 [lion|dés de défense], 1 [rouge|dé de déplacement] au plus");
@@ -128,7 +128,7 @@ test("l'effectif montre portrait, valeurs et équipement de chaque personnage", 
   const lu = (x) => x.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   assert.match(lu(t[5]), /^Chevalier La lune[^7]*7 2 2 3 2 Épée courte, Bouclier$/i);
   assert.match(t[4], /assets\/heros\/elfe-miroir-table\.webp/);
-  assert.match(lu(t[0]), /^Barbare Niveau 1, HeroQuest 8 2 3 2 2 Épée large$/);
+  assert.match(lu(t[0]), /^Barbare Niveau 1, HeroQuest 8 2 3 2 2 Épée barbare$/);
 });
 
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {
@@ -186,6 +186,18 @@ test("les trouvailles rangent les artefacts par boîte, repliés", () => {
   const visible = t.replace(/<details>.*?<\/details>/gs, "");
   for (const x of Object.values(OBJETS)) if (x.type === "artefact") assert.ok(!visible.includes(x.nom), x.nom);
   assert.match(String(vues.trouvailles("h1", "elixir de vie")), /Prendre Élixir de vie/);
+});
+
+test("eau bénite et potion de rapidité : en vente, dans les trouvailles, un seul bouton dans le sac", () => {
+  const etat = m.nouvelEtat();
+  const [h] = m.groupe(etat);
+  for (const nom of ["Bracelets", "Eau bénite", "Potion de rapidité"]) assert.match(String(vues.trouvailles(h.id, "")), new RegExp(`Prendre ${nom}"`));
+  h.sac = [];
+  m.ajouterObjet(etat, h, { ref: "eau-benite" });
+  m.ajouterObjet(etat, h, { ref: "potion-de-rapidite" });
+  m.commencer(etat, "base-1", "", etat.groupe);
+  const t = String(vues.heros(etat, ui(etat, { onglet: "sac" })));
+  assert.deepEqual([compter(t, 'data-action="utiliserObjet"'), compter(t, 'data-action="boire"')], [1, 1]);
 });
 
 test("le sac propose le pouvoir d'un artefact au bon moment", () => {
