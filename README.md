@@ -2,7 +2,7 @@
 
 Fiches de héros et carnet de campagne en français, pour jouer à HeroQuest avec un iPhone posé à côté du plateau. Un seul téléphone suit tout le groupe. L’application officielle sur iPad garde le rôle de Zargon ; les deux ne communiquent pas.
 
-Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu (portraits agrandis par super-résolution), les couvertures des boîtes (`assets/boites/`) des pages produit de Hasbro ; elles appartiennent à Hasbro. Les faces de dés (`assets/des/`) et la pièce d’or (`assets/piece.webp`) ont été fournies par le joueur, sauf le dé rouge, redessiné.
+Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les portraits des héros (`assets/heros/`) et les illustrations des campagnes (`assets/campagnes/`) viennent des livrets du jeu (portraits agrandis par super-résolution), les couvertures des boîtes (`assets/boites/`) des pages produit de Hasbro ; elles appartiennent à Hasbro. Les faces de dés (`assets/des/`), la pièce d’or (`assets/piece.webp`) et les icônes peintes (`assets/icones/`) ont été fournies par le joueur, sauf le dé rouge, redessiné.
 
 ## Ce que fait l’app
 
@@ -49,7 +49,7 @@ npm test
 | `js/figurines.js` | Liste des figurines et du décor de chaque boîte, d’après les livrets de Hasbro |
 | `js/vues.js` | Écrans |
 | `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
-| `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |
+| `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil, sinon les icônes de `assets/icones/` |
 | `js/version.js` | Numéro affiché sur l’écran Groupe et dans le Carnet, à augmenter à chaque publication |
 | `js/app.js` | Actions des boutons, stockage, photos |
 | `sw.js` | Hors ligne, en partie généré par `outils/version.mjs` |

@@ -26,7 +26,9 @@ const ATTENDUES = [
 let pack = null; // { t46: "blob:…" }
 
 export const actives = () => !!pack;
-export const imageDe = (cle) => pack?.[IMAGES[cle]];
+// Icônes fournies avec l'application, quand le joueur n'a pas importé les siennes.
+const ICONES = ["dague", "baton", "epee-courte", "hachette", "epee-large", "epee-longue", "arbalete", "hache-de-combat"];
+export const imageDe = (cle) => pack?.[IMAGES[cle]] ?? (ICONES.includes(cle) ? `assets/icones/${cle}.webp` : undefined);
 export const imageTalent = (classe, k) => HEROS[classe] && pack?.[`c${HEROS[classe].n}${HEROS[classe].talents[k]}`];
 export const imageRelique = (classe) => pack?.[HEROS[classe]?.relique];
 export const blason = (classe) => HEROS[classe] && pack?.[`s${HEROS[classe].n}`];

@@ -1,6 +1,6 @@
 // Hors ligne. Lance « npm run version » après toute modification du site.
 /* début généré */
-const VERSION = "269a14af769c";
+const VERSION = "458acb55c672";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -75,6 +75,18 @@ const FICHIERS = [
   "./assets/icone-180.png",
   "./assets/icone-192.png",
   "./assets/icone-512.png",
+  "./assets/icones/arbalete.webp",
+  "./assets/icones/baton.webp",
+  "./assets/icones/dague.webp",
+  "./assets/icones/epee-courte.webp",
+  "./assets/icones/epee-large.webp",
+  "./assets/icones/epee-longue.webp",
+  "./assets/icones/fiche.webp",
+  "./assets/icones/hache-de-combat.webp",
+  "./assets/icones/hachette.webp",
+  "./assets/icones/profil.webp",
+  "./assets/icones/sac.webp",
+  "./assets/icones/talents.webp",
   "./assets/piece.webp",
   "./assets/polices/GuildeBastion-Bold.woff2",
   "./assets/polices/GuildeChronique-Bold.woff2",

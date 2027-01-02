@@ -53,6 +53,9 @@ const PLEINES = ["coeur", "esprit", "etoile"];
 export const icone = (nom) =>
   html`<svg class="ic${PLEINES.includes(nom) ? " pleine" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[nom]}" /></svg>`;
 
+// Icône peinte : profil, fiche, sac ou talents.
+export const dessin = (nom) => html`<img class="ic dessin" src="assets/icones/${nom}.webp" alt="" decoding="sync" />`;
+
 // Bouton relié à une action de app.js. args : valeurs lues par l'action.
 // Pièce d'or : partout où l'app montre de l'or.
 export const PIECE = html`<img class="piece" src="assets/piece.webp" alt="" />`;

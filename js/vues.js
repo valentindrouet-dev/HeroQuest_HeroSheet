@@ -4,7 +4,7 @@ import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as c from "./collection.js";
 import { VERSION, PUBLIEE } from "./version.js";
-import { PIECE, html, icone, bouton, onglets } from "./ui.js";
+import { PIECE, html, icone, dessin, bouton, onglets } from "./ui.js";
 import { actives, blason, imageDe, imageRelique, imageTalent } from "./illustrations.js";
 import * as theme from "./theme-local.mjs";
 
@@ -22,7 +22,7 @@ export function portrait(h, photo, vue) {
   return html`<img class="hq-visuel ${vue} ${origine}" src="${perso || decor || `assets/heros/${h.perso}-${vue}.webp`}" alt="" decoding="sync" />`;
 }
 
-const vignette = (src) => (src ? html`<img class="vignette" src="${src}" alt="" />` : "");
+const vignette = (src) => (src ? html`<img class="vignette${src.startsWith("assets/icones/") ? " dessin" : ""}" src="${src}" alt="" />` : "");
 const ruban = (h, balise = "span") => {
   const nom = m.nomDe(h);
   const classe = `hq-nom${nom.length > 12 ? " long" : ""}`;
@@ -49,12 +49,12 @@ export const etendard = (n) =>
 
 export const nav = (etat, vue) =>
   [
-    ["table", "table", "Groupe"],
-    ["heros", "heros", "Héros"],
-    ["lieu", etat.quete ? "quete" : "ville", etat.quete ? "Quête" : "Ville"],
-    ["carnet", "carnet", "Carnet"],
+    ["table", icone("table"), "Groupe"],
+    ["heros", dessin("profil"), "Héros"],
+    ["lieu", icone(etat.quete ? "quete" : "ville"), etat.quete ? "Quête" : "Ville"],
+    ["carnet", icone("carnet"), "Carnet"],
   ].map(([v, i, t]) =>
-    html`<button type="button" data-action="vue" data-args="${JSON.stringify({ v })}"${v === vue ? html` aria-current="page"` : ""}>${icone(i)}${t}</button>`);
+    html`<button type="button" data-action="vue" data-args="${JSON.stringify({ v })}"${v === vue ? html` aria-current="page"` : ""}>${i}${t}</button>`);
 
 /* ---------- Groupe ---------- */
 
@@ -92,11 +92,11 @@ function carteHeros(etat, h, photo) {
   const prets = h.prepares.filter((k) => k !== null);
   const restants = prets.filter((k) => !h.utilises.includes(k)).length;
   const esprit = reste(h.esprit, m.espritMax(h));
-  const puce = (i, t, o, nom) => bouton(html`${icone(i)}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
+  const puce = (i, t, o, nom) => bouton(html`${i}<span>${t}</span>`, "ouvrir", { id: h.id, o }, { classe: "puce", nom });
   const ressources = [
-    puce("esprit", sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
-    sorts > 0 && puce("livre", sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
-    prets.length > 0 && puce("etoile", restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
+    puce(icone("esprit"), sorts || prets.length ? esprit : html`Esprit ${esprit}`, "fiche", `Esprit ${h.esprit} sur ${m.espritMax(h)}`),
+    sorts > 0 && puce(icone("livre"), sorts - h.lances.length, "sorts", `Sorts disponibles : ${sorts - h.lances.length} sur ${sorts}`),
+    prets.length > 0 && puce(dessin("talents"), restants, "fiche", `Talents disponibles : ${restants} sur ${prets.length}`),
   ];
   const vie = html`<div class="valeur${max > 9 ? " large-pv" : ""}"><span role="img" aria-label="${h.pv} PV sur ${max}">${icone("coeur")}<span>${reste(h.pv, max)}/${max}</span></span>${segments(max, h.pv)}</div>`;
   return html`<article class="hq-carte c-${h.classe}${(etat.quete && !engage) || tombe || h.etat === "ko" ? " eteint" : ""}">
@@ -143,7 +143,12 @@ export const bande = (etat, actif, photo, sous = enVie, dit = (h) => `${h.pv} PV
     bouton(html`${portrait(h, photo, "medaillon")}<span>${sous(h)}</span>`, "heros", { id: h.id }, { appuye: h.id === actif.id, nom: `${m.nomDe(h)}, ${dit(h)}` }))}</div>`;
 
 export function heros(etat, { h, onglet, voie, photo }) {
-  const choix = [["fiche", "Fiche"], ["sac", "Sac"], ...(m.ecolesDe(etat, h).length ? [["sorts", "Sorts"]] : []), ["talents", TALENTS[h.classe] ? "Talents" : "Capacités"]];
+  const choix = [
+    ["fiche", html`${dessin("fiche")}Fiche`],
+    ["sac", html`${dessin("sac")}Sac`],
+    ...(m.ecolesDe(etat, h).length ? [["sorts", html`${icone("livre")}Sorts`]] : []),
+    ["talents", html`${dessin("talents")}${TALENTS[h.classe] ? "Talents" : "Capacités"}`],
+  ];
   const o = choix.some(([v]) => v === onglet) ? onglet : "fiche";
   const ecu = blason(h.classe);
   return html`${bande(etat, h, photo)}
@@ -234,7 +239,7 @@ function pouvoir(etat, h, o, x) {
 // Fenêtre « Trouvaille » : les artefacts de chaque boîte restent repliés tant qu'on ne les demande pas.
 const plat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
 export function trouvailles(id, q) {
-  const prendre = ([ref, x]) => html`<li><div><b>${x.nom}</b><small>${description(x)}</small></div>${bouton("Prendre", "ramasser", { id, ref }, { nom: `Prendre ${x.nom}` })}</li>`;
+  const prendre = ([ref, x]) => html`<li>${vignette(imageDe(ref))}<div><b>${x.nom}</b><small>${description(x)}</small></div>${bouton("Prendre", "ramasser", { id, ref }, { nom: `Prendre ${x.nom}` })}</li>`;
   const tous = Object.entries(OBJETS);
   if (q)
     return html`${bouton(html`${icone("plus")}Créer « ${q} »`, "objetLibre", { id, nom: q }, { classe: "large" })}<ul class="liste">${tous.filter(([, x]) => (x.prix || q.length >= 3) && plat(x.nom).includes(plat(q))).map(prendre)}</ul>`;

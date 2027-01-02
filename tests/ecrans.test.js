@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -237,4 +238,14 @@ test("échanger et revendre : visibles dans le sac, revente en ville seulement",
   assert.match(troc, /Épée barbare.*Interdit : Enchanteur/s);
   m.commencer(etat, "base-1", "", etat.groupe);
   assert.ok(sac().includes('data-action="echanger"') && !sac().includes('data-action="revendre"'));
+});
+
+test("icônes peintes : chaque image demandée existe, les huit armes de base ont la leur", () => {
+  const etat = m.nouvelEtat();
+  const [h] = m.groupe(etat);
+  const t = [String(vues.nav(etat, "table")), String(vues.heros(etat, ui(etat))), String(vues.lieu(etat, ui(etat))), String(vues.trouvailles(h.id, ""))].join("");
+  const icones = new Set([...t.matchAll(/assets\/icones\/[\w-]+\.webp/g)].map(([f]) => f));
+  for (const f of icones) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  for (const [ref, x] of Object.entries(OBJETS)) assert.equal(icones.has(`assets/icones/${ref}.webp`), x.type === "arme", ref);
+  assert.match(t, /assets\/icones\/profil\.webp"[^>]*>Héros/);
 });
