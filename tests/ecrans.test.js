@@ -160,3 +160,21 @@ test("app installée : la page occupe tout l'écran, sinon iOS laisse un vide so
   assert.match(css, /@media \(display-mode: standalone\) \{ html, body \{ min-height: 100vh; \} \}/);
   assert.ok(css.indexOf("display-mode: standalone") > css.indexOf("min-height: 100dvh"), "la règle doit passer après 100dvh");
 });
+
+test("la fiche porte l'étiquette des états sur l'image du héros, en quête seulement", () => {
+  const etat = m.nouvelEtat();
+  const [h] = m.groupe(etat);
+  const parts = (onglet = "fiche") => String(vues.heros(etat, ui(etat, { onglet }))).split('class="volet"');
+  assert.ok(!parts().join("").includes('data-action="etats"'), "rien en ville");
+  m.commencer(etat, "base-1", "", etat.groupe);
+  for (const o of ["fiche", "sac", "talents"]) {
+    const [tete, volet] = parts(o);
+    assert.equal(compter(tete, 'data-action="etats"'), 1, o);
+    assert.ok(!volet.includes('data-action="etats"'), o);
+  }
+  h.venin = true;
+  h.rejetons = 2;
+  assert.match(parts()[0], /Venin, Rejetons ×2/);
+  m.mourir(etat, h);
+  assert.ok(!parts().join("").includes('data-action="etats"'), "rien sur un mort");
+});

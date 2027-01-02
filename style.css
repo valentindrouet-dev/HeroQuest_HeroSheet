@@ -334,9 +334,6 @@ small:has(.jet) { margin-top: 4px; }
 .etats .ic { width: 14px; height: 14px; stroke-width: 2.6; }
 .etats.mal span { background: #cfe07a; box-shadow: 0 0 0 1px #5d7313; color: #1d2606; }
 .hq-carte > .etats { position: absolute; top: 0; right: 0; z-index: 1; max-width: 100%; }
-.volet > .etats { width: 100%; margin-top: 8px; padding-inline: 0; }
-.volet > .etats span { justify-content: center; width: 100%; min-height: 38px; border-radius: 5px; font-size: 1rem; }
-.volet > .etats:not(.mal) span { background: var(--hq-ivoire); box-shadow: inset 0 0 0 1px var(--hq-filet); color: var(--hq-encre); }
 
 .alerte { display: grid; gap: 7px; padding: 8px; }
 .alerte p { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--hq-rouge); font-size: 0.9375rem; text-align: center; }
@@ -359,6 +356,7 @@ small:has(.jet) { margin-top: 4px; }
 .hq-fiche > .onglets { border-width: 1px 0; border-radius: 0; }
 .banniere { position: relative; display: grid; align-content: start; justify-items: start; min-height: 112px; padding: 9px 10px 0 12px; background: #f0d5a1; }
 .banniere > :not(.fiche) { position: relative; }
+.banniere > .etats { position: absolute; right: 0; bottom: 0; max-width: max(46%, 124px); align-items: flex-end; } /* en bas : le visage reste visible */
 .fiche { position: absolute; top: 0; right: 0; width: 60%; height: 100%; object-position: 50% 22%; mask-image: linear-gradient(90deg, transparent, #000 32%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); }
 .fiche.figure { background: none; }
 .enseigne { display: flex; align-items: flex-start; width: 100%; }
@@ -551,6 +549,7 @@ label.ligne .euros { flex: none; display: flex; align-items: center; gap: 7px; }
   .jauge > span { margin-right: 10px; }
   .jauge b { font-size: 1.125rem; }
   .avoir { gap: 12px; }
+  .banniere > .etats { max-width: 124px; }
   .equipe label { font-size: 0.75rem; }
   .conduites button { font-size: 0.9375rem; gap: 6px; }
   .feuille { padding-inline: 14px; }

@@ -149,8 +149,8 @@ export function heros(etat, { h, onglet, voie, photo }) {
   return html`${bande(etat, h, photo)}
     <article class="hq-fiche c-${h.classe}">
       <div class="banniere">${portrait(h, photo, "fiche")}<div class="enseigne">${ruban(h, "h1")}${bouton(icone("plume"), "modifier", { id: h.id }, { classe: "discret", nom: `Modifier la fiche de ${m.nomDe(h)}` })}</div>
-        <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? PERSOS[h.perso].nom + ", niveau " : "Niveau "}${m.niveau(h)}</p>
-        <div class="avoir">${bouton(html`${PIECE}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div></div>
+        <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? PERSOS[h.perso].nom + ", niveau\u00a0" : "Niveau\u00a0"}${m.niveau(h)}</p>
+        <div class="avoir">${bouton(html`${PIECE}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div>${m.enQuete(etat, h) && h.etat !== "mort" ? puceEtats(h) : ""}</div>
       ${onglets(choix, o, "onglet")}
       <div class="volet">${{ fiche, sac, sorts, talents }[o](etat, h, voie)}</div>
     </article>`;
@@ -182,7 +182,7 @@ function fiche(etat, h) {
   const { arme } = m.combat(h);
   const sorts = m.sortsDe(etat, h).length;
   const armure = h.sac.filter((o) => o.equipe).map(m.infos).filter((x) => x.emplacement !== "main").map((x) => x.nom);
-  return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}${actif ? puceEtats(h) : ""}
+  return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}
     <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", traits(arme))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
       sorts ? conduite("Sorts disponibles", sorts - h.lances.length, "sorts") : ""
     }${TALENTS[h.classe] ? conduite("Talents préparés", prets.length, "talents") : conduite("Capacités", CLASSES[h.classe].capacites.length, "talents")}</ul>${
