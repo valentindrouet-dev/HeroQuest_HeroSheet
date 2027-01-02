@@ -238,7 +238,8 @@ dialog::backdrop { background: #120806a6; }
 
 .hq-visuel { display: block; width: 100%; object-fit: cover; }
 .figure { background: radial-gradient(circle at 50% 35%, #fbe9bb, #e3bd78 75%, #cf9f58); }
-.table.hq-visuel { height: clamp(74px, calc(36dvh - 198px), 148px); object-position: 50% 24%; }
+.table.hq-visuel { height: clamp(74px, calc(36dvh - 198px), 148px); object-position: 50% 10%; }
+.c-nain .table.figure { object-position: 50% 24%; }
 .table.decor { object-position: 50% 25%; }
 .table.photo { object-position: 50% 30%; }
 .medaillon { width: clamp(46px, 14.2vw, 60px); aspect-ratio: 1; border-radius: 50%; }
