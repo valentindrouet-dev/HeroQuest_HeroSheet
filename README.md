@@ -9,8 +9,10 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les port
 - **Groupe** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
 - **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
-- **Carnet, Campagne** : progression, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
-- **Carnet, Collection** : boîtes possédées, nombre de quêtes, parties jouées et prix payé. Chaque quête terminée ajoute une partie à sa boîte.
+- **Carnet, Campagne** : boîtes jouées dans la campagne (à choisir dans la collection) et leur progression, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
+- **Carnet, Collection** : boîtes possédées, nombre de quêtes, parties jouées et prix payé. Chaque quête terminée ajoute une partie à sa boîte. Les figurines de chaque boîte sont listées, à cocher une par une quand elles sont peintes.
+
+Une quête lancée par erreur s’annule depuis l’onglet Quête ou le bilan : rien n’est inscrit au carnet et les héros retrouvent leur état du départ.
 
 La sauvegarde exportée tient dans un seul fichier : héros, or, XP, équipement, talents, quêtes jouées, photos et collection.
 
@@ -44,6 +46,7 @@ npm test
 | `js/talents.js` | Talents et quêtes de classe (règles maison) |
 | `js/etat.js` | Règles, sauvegarde et import, sans affichage |
 | `js/collection.js` | Boîtes possédées, prix et parties, gardés à part de la campagne (`herosheet-collection`) |
+| `js/figurines.js` | Liste des figurines et du décor de chaque boîte, d’après les livrets de Hasbro |
 | `js/vues.js` | Écrans |
 | `js/theme-local.mjs` | Thème Compagnon importé par le joueur, gardé sur l’appareil |
 | `js/illustrations.js` | Pack d’images HQEE importé par le joueur, gardé sur l’appareil |

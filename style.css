@@ -207,7 +207,7 @@ dialog::backdrop { background: #120806a6; }
 .feuille { position: relative; width: 100%; margin: auto; padding: 18px 18px 20px; }
 .feuille > h2 { margin: 0 40px; padding-bottom: 14px; font: 700 1.5rem/1.2 var(--hq-texte); text-align: center; overflow-wrap: anywhere; }
 .feuille > h2::after, .affiche + .hq-recit::after { content: ""; display: block; height: 4px; margin: 12px -40px 0; background: var(--double-filet); background-position: top, bottom; }
-.fermer { position: sticky; top: 0; z-index: 2; float: right; margin: -12px -12px 0 0; color: var(--hq-rouge); }
+.fermer { position: sticky; top: 0; z-index: 2; float: right; margin: -12px -12px 0 0; border-radius: 50%; background: #e9dab2e6; color: var(--hq-rouge); }
 .feuille.ornee { margin-block: auto; padding-top: 0; }
 .ornement { display: grid; justify-items: center; margin: -34px 32px 12px; }
 .ornement .medaillon { width: 84px; }
@@ -456,7 +456,23 @@ body:not(.theme) .etendard { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%,
 .hq-campagne .plein { background: #ffcf83 !important; }
 .parties { margin: 14px 0 16px; }
 .parties + .hq-campagne { margin-top: 0; }
-.quatre { grid-template-columns: 0.8fr 0.9fr 0.9fr 1.3fr; margin-bottom: 14px; }
+.totaux { margin-bottom: 14px; }
+.totaux > div:nth-child(4) { border-left: 0; }
+.totaux > div:nth-child(n + 4) { border-top: 1px solid var(--hq-bord); }
+.hq-campagne.vierge { background: radial-gradient(circle at 50% 20%, #8a3a22, #3a1710 75%); }
+.sobre { border: 0; background: none; color: var(--hq-brun); font-size: 1rem; text-decoration: underline; text-underline-offset: 4px; }
+.choix-boite { min-height: 78px; }
+.choix-boite + .choix-boite { border-top: 1px solid #b28b6080; }
+.choix-boite > .boite { width: 64px; }
+/* Figurines à peindre : une pastille par figurine, à la ligne quand le nom ne laisse plus la place. */
+#boite-volets { margin-top: 18px; }
+.total { margin-top: 14px; font-size: 1.125rem; color: var(--hq-rouge); }
+.total + h3 { margin-top: 10px; }
+.peinture li { flex-wrap: wrap; gap: 2px 8px; padding: 4px 0; }
+.peinture li > div { flex: 1 0 auto; display: flex; align-items: baseline; gap: 7px; min-height: 30px; align-items: center; }
+.peinture small { font-size: 1rem; }
+.pastilles { display: flex; margin-left: auto; }
+.pastilles .coche { display: grid; place-items: center; width: 38px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--hq-vert); }
 .boite { --cote: 64px; display: grid; place-items: center; flex: none; height: var(--cote); }
 .boite img { max-width: var(--cote); max-height: var(--cote); border-radius: 2px; box-shadow: 0 1px 4px #2a150b99; }
 .petite { width: var(--cote); }

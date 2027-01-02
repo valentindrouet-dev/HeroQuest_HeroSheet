@@ -51,7 +51,7 @@ function demarrer() {
 }
 
 let etat = demarrer();
-let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie", carnet: "campagne" };
+let ui = { vue: "table", h: etat.groupe[0], onglet: "fiche", voies: {}, boutique: "armurerie", carnet: "campagne", volet: "figurines" };
 try {
   const u = JSON.parse(lire(CLE_UI));
   if (["table", "heros", "lieu", "carnet"].includes(u?.vue)) ui.vue = u.vue;
@@ -139,8 +139,8 @@ function enregistrer() {
 
 let copieFaite = ""; // affiché sous les boutons de sauvegarde, jusqu'au prochain changement
 
-const confirmer = (titre, texte, oui, action, args) =>
-  ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "hq-metal" })}${bouton("Retour", "fermer", {}, { classe: "large" })}`);
+const confirmer = (titre, texte, oui, action, args, non = "Retour") =>
+  ouvrir(titre, html`<p>${texte}</p>${bouton(oui, action, args, { classe: "hq-metal" })}${bouton(non, "fermer", {}, { classe: "large" })}`);
 const champ = (nom, valeur, { libelle, min = 0, max = 99, id = nom }) =>
   html`<label>${libelle}<input id="${id}" name="${nom}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${valeur}" required /></label>`;
 const vivants = (sauf) => m.groupe(etat).filter((h) => h.etat !== "mort" && h !== sauf && (!etat.quete || m.enQuete(etat, h)));
@@ -437,11 +437,15 @@ const actions = {
   /* Quêtes */
   depart({ ref: choisie = m.prochaineQuete(etat) } = {}) {
     if (etat.quete) return;
-    const nom = (ref, q) => `${q.n}${titreConnu(ref) ? ". " + q.titre : ""}${m.reussie(etat, ref) ? " ✓" : ""}`;
-    const libres = [...new Set(etat.journal.filter((l) => !QUETES[l.ref]).map((l) => l.titre))];
+    const nom = ({ ref, n }) => `${n}${titreConnu(ref) ? ". " + QUETES[ref].titre : ""}${m.reussie(etat, ref) ? " ✓" : ""}`;
+    const libres = [...new Set(etat.journal.filter((l) => !c.boiteDe(collection, l.ref)).map((l) => l.titre))];
+    // Les boîtes de la campagne, et celle de la quête touchée si elle n'en fait pas encore partie.
+    const boites = c.enCampagne(collection, etat.boites);
+    const sienne = c.boiteDe(collection, choisie);
+    if (sienne && !boites.some((x) => x.id === sienne.id)) boites.push(sienne);
     ouvrir(
       "Partir en quête",
-      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${Object.entries(BOITES).filter(([b]) => B(b) || b === QUETES[choisie]?.boite).map(([b, t]) => html`<optgroup label="${t}">${Object.entries(QUETES).filter(([, q]) => q.boite === b).map(([ref, q]) => html`<option value="${ref}"${ref === choisie ? html` selected` : ""}>Quête ${nom(ref, q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : html`${vues.reste(h.pv, m.pvMax(h))}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
+      html`<form data-submit="depart"><div id="q-affiche">${afficheDe(choisie)}</div><label>Changer de quête<select id="q-ref" name="ref" data-change="quete">${boites.map((x) => html`<optgroup label="${BOITES[x.id] ?? x.nom}">${c.listeQuetes(x).map((q) => html`<option value="${q.ref}"${q.ref === choisie ? html` selected` : ""}>Quête ${nom(q)}</option>`)}</optgroup>`)}<option value=""${choisie ? "" : html` selected`}>Autre quête…</option></select></label><label id="q-libre"${choisie ? html` hidden` : ""}>Titre<input id="q-titre" name="titre" maxlength="90" list="q-connus" placeholder="Nom de la quête" /></label><datalist id="q-connus">${libres.map((t) => html`<option value="${t}"></option>`)}</datalist><fieldset><legend>Qui part ?</legend><div class="equipe">${m.groupe(etat).map((h) => html`<label><input id="q-${h.id}" type="checkbox" name="equipe" value="${h.id}"${h.etat === "mort" ? html` disabled` : html` checked`} />${vues.portrait(h, photo, "medaillon")}<b>${m.nomDe(h)}</b><small>${h.etat === "mort" ? vues.mort(h) : html`${vues.reste(h.pv, m.pvMax(h))}/${m.pvMax(h)} PV`}</small></label>`)}</div></fieldset><p class="erreur" id="erreur"></p><button class="hq-action">Commencer la quête</button></form>`,
     );
   },
   bilan() {
@@ -449,10 +453,20 @@ const actions = {
     const { n, suite } = QUETES[etat.quete.ref] ?? {};
     ouvrir(
       "Bilan de quête",
-      html`<form data-submit="bilan" data-change="bilan"><div class="onglets"><label><input id="b-oui" type="radio" name="res" value="1"${engages.some((h) => h.etat === "ok") ? html` checked` : ""} />Victoire</label><label><input id="b-non" type="radio" name="res" value=""${engages.some((h) => h.etat === "ok") ? "" : html` checked`} />Échec</label></div><ul class="liste">${engages.map((h) => html`<li><label class="case"><input id="b-v-${h.id}" type="checkbox" name="v-${h.id}"${h.etat === "mort" ? "" : html` checked`} /><span>${m.nomDe(h)}<small id="b-x-${h.id}"></small></span></label><label class="gain">Or gagné<input id="b-o-${h.id}" name="o-${h.id}" type="number" inputmode="numeric" min="0" max="99999" value="0" /></label></li>`)}</ul><p class="aide">Décoche un héros mort. N’indique que l’or pas encore ajouté à sa bourse. ${suite ? "Après une victoire, la suite s’enchaîne sans repos." : "Les survivants récupèrent PV, Esprit, sorts et talents."}</p><p class="erreur" id="erreur"></p><button class="hq-metal">Valider le bilan</button></form>`,
+      html`<form data-submit="bilan" data-change="bilan"><div class="onglets"><label><input id="b-oui" type="radio" name="res" value="1"${engages.some((h) => h.etat === "ok") ? html` checked` : ""} />Victoire</label><label><input id="b-non" type="radio" name="res" value=""${engages.some((h) => h.etat === "ok") ? "" : html` checked`} />Échec</label></div><ul class="liste">${engages.map((h) => html`<li><label class="case"><input id="b-v-${h.id}" type="checkbox" name="v-${h.id}"${h.etat === "mort" ? "" : html` checked`} /><span>${m.nomDe(h)}<small id="b-x-${h.id}"></small></span></label><label class="gain">Or gagné<input id="b-o-${h.id}" name="o-${h.id}" type="number" inputmode="numeric" min="0" max="99999" value="0" /></label></li>`)}</ul><p class="aide">Décoche un héros mort. N’indique que l’or pas encore ajouté à sa bourse. ${suite ? "Après une victoire, la suite s’enchaîne sans repos." : "Les survivants récupèrent PV, Esprit, sorts et talents."}</p><p class="erreur" id="erreur"></p><button class="hq-metal">Valider le bilan</button>${bouton("Annuler la quête", "annulerQuete", {}, { classe: "large sobre" })}</form>`,
       n ? vues.etendard(n) : "",
     );
     majBilan();
+  },
+  annulerQuete() {
+    const retour = etat.quete.avant
+      ? "Les héros retrouvent leur état du départ : PV, Esprit, or, XP, objets, sorts et talents."
+      : "Les héros récupèrent PV, Esprit, sorts et talents.";
+    confirmer("Annuler la quête ?", `Elle ne sera pas inscrite au carnet et ne comptera pas comme une partie. ${retour}`, "Annuler la quête", "annulerQueteOui", {}, "Continuer la quête");
+  },
+  annulerQueteOui() {
+    modifier("Quête annulée", () => m.annulerQuete(etat));
+    aller({ vue: "table" });
   },
   halte() {
     confirmer("Faire halte", "Le groupe récupère PV, Esprit, sorts et talents, et la quête suivante ne s’enchaîne plus.", "Faire halte", "halteOui");
@@ -499,10 +513,37 @@ const actions = {
 
   /* Carnet */
   campagne({ b }) {
-    ouvrir(BOITES[b], vues.parcours(etat, b));
+    const x = B(b) ?? { id: b };
+    ouvrir(BOITES[b] ?? x.nom, vues.parcours(etat, x));
+  },
+  boitesCampagne() {
+    const dedans = c.enCampagne(collection, etat.boites);
+    const boites = [...dedans, ...collection.filter((x) => !dedans.includes(x))];
+    ouvrir(
+      "Boîtes de la campagne",
+      html`<form data-submit="boitesCampagne"><p>Coche celles à jouer dans cette campagne. Décocher une boîte n’efface pas ses quêtes jouées.</p>${boites.map((x) => html`<label class="case choix-boite"><input id="bc-${x.id}" type="checkbox" name="boites" value="${x.id}"${dedans.includes(x) ? html` checked` : ""} />${vues.boite(x, "petite")}<span>${c.nomDe(x)}</span></label>`)}<button class="hq-metal">Valider</button></form>`,
+    );
   },
   boite({ b }) {
-    ouvrir(c.nomDe(B(b)), vues.ficheBoite(etat, B(b)));
+    ouvrir(c.nomDe(B(b)), vues.ficheBoite(etat, B(b), ui.volet));
+  },
+  voletBoite({ b, v }) {
+    ui.volet = v;
+    $("boite-volets").innerHTML = vues.voletsBoite(etat, B(b), v);
+  },
+  liaisonCampagne({ b }) {
+    const dedans = etat.boites.includes(b);
+    if (dedans) m.retirerBoite(etat, b);
+    else m.ajouterBoite(etat, b);
+    $("boite-campagne").innerHTML = vues.liaisonCampagne(etat, B(b));
+    suivreCollection(dedans ? "Retirée de la campagne" : "Ajoutée à la campagne");
+  },
+  peindre(args) {
+    const { b, cle, i } = args;
+    c.peindre(B(b), cle, i);
+    $("boite-volets").innerHTML = vues.voletsBoite(etat, B(b), ui.volet);
+    suivreCollection(c.estPeinte(B(b), cle, i) ? "Peinte" : "À peindre");
+    [...$("boite-volets").querySelectorAll(".coche")].find((x) => x.dataset.args === JSON.stringify(args))?.focus({ preventScroll: true });
   },
   partie({ b, d }) {
     c.jouer(collection, b, d);
@@ -523,10 +564,13 @@ const actions = {
     actions.boite({ b });
   },
   retirerBoite({ b }) {
-    confirmer(`Retirer ${c.nomDe(B(b))} ?`, "Son prix et son nombre de parties seront effacés. Les quêtes jouées restent au carnet.", "Retirer", "retirerBoiteOui", { b });
+    confirmer(`Retirer ${c.nomDe(B(b))} ?`, "Son prix, ses parties et ses figurines peintes seront effacés, et elle quitte la campagne. Les quêtes jouées restent au carnet.", "Retirer", "retirerBoiteOui", { b });
   },
   retirerBoiteOui({ b }) {
-    modifier("Boîte retirée", () => (collection = collection.filter((x) => x.id !== b)));
+    modifier("Boîte retirée", () => {
+      collection = collection.filter((x) => x.id !== b);
+      m.retirerBoite(etat, b);
+    });
   },
   compteRendu({ i }) {
     const l = etat.journal[i];
@@ -553,7 +597,7 @@ const actions = {
     confirmer("Nouvelle campagne", "Tous les héros, l’or et les quêtes jouées repartent de zéro. Ta collection de boîtes reste. Exporte une copie avant si tu veux garder celle-ci.", "Tout recommencer", "nouvelleOui");
   },
   nouvelleOui() {
-    modifier("Nouvelle campagne", () => (etat = m.nouvelEtat()));
+    modifier("Nouvelle campagne", () => (etat = { ...m.nouvelEtat(), boites: etat.boites }));
     aller({ vue: "table" });
   },
   exporter: exporterCampagne,
@@ -603,9 +647,10 @@ const champsStats = (s = { pv: "", esprit: "", atq: "", def: 2, dep: 2 }) =>
   html`<div class="deux">${champ("s-pv", s.pv, { libelle: "Points de Corps", min: 1, max: 20 })}${champ("s-esprit", s.esprit, { libelle: "Points d’Esprit", max: 20 })}${champ("s-atq", s.atq, { libelle: "Dés d’attaque", min: 1, max: 9 })}${champ("s-def", s.def, { libelle: "Dés de défense", max: 9 })}${champ("s-dep", s.dep, { libelle: "Dés de déplacement", min: 1, max: 4 })}</div>`;
 const lireStats = (f) => Object.fromEntries(["pv", "esprit", "atq", "def", "dep"].map((c) => [c, +f.get("s-" + c)]));
 
-// Titre montré seulement pour la prochaine quête et celles déjà jouées.
-const titreConnu = (ref) => (ref === m.prochaineQuete(etat) || etat.journal.some((l) => l.ref === ref)) && QUETES[ref].titre;
-const afficheDe = (ref) => vues.affiche(ref, ref ? titreConnu(ref) || `Quête ${QUETES[ref].n}` : "Autre quête");
+// Titre montré seulement pour les quêtes déjà jouées et la prochaine, si elle est certaine (Delthrak laisse choisir son chemin).
+const prochaineSure = (ref) => ref === etat.enchaine || (QUETES[ref]?.boite === "base" && ref === m.prochaineQuete(etat));
+const titreConnu = (ref) => (prochaineSure(ref) || etat.journal.some((l) => l.ref === ref)) && QUETES[ref]?.titre;
+const afficheDe = (ref) => vues.affiche(ref, ref ? titreConnu(ref) || `Quête ${QUETES[ref]?.n}` : "Autre quête", "h2", collection);
 
 /* ---------- Formulaires ---------- */
 
@@ -617,7 +662,9 @@ const formulaires = {
     const equipe = f.getAll("equipe");
     if (!ref || ref === "libre:") return erreur("Donne un titre à la quête.");
     if (!equipe.length) return erreur("Choisis au moins un héros.");
-    modifier("Quête commencée", () => m.commencer(etat, ref, f.get("titre").trim(), equipe));
+    const boite = c.boiteDe(collection, ref);
+    const titre = boite ? c.listeQuetes(boite).find((q) => q.ref === ref).titre : f.get("titre").trim();
+    modifier("Quête commencée", () => m.commencer(etat, ref, titre, equipe, boite?.id));
     aller({ vue: "table" });
   },
   bilan(f) {
@@ -627,7 +674,7 @@ const formulaires = {
     modifier(victoire ? "Victoire inscrite au carnet" : "Échec inscrit au carnet", () => {
       // Un héros mort mais coché est gracié (règle maison).
       for (const l of lignes) if (l.vivant && H(l.id).etat === "mort") m.reposer(H(l.id));
-      c.jouer(collection, QUETES[etat.quete.ref]?.boite);
+      c.jouer(collection, c.boiteDe(collection, etat.quete.ref)?.id);
       m.terminer(etat, victoire, lignes);
     });
     aller({ vue: victoire ? "table" : "lieu" });
@@ -645,6 +692,10 @@ const formulaires = {
     else if (n > h.or) erreur(`${m.nomDe(h)} n’a que ${h.or} PO.`);
     else if (choix === "moins") modifier(`−${n} PO`, () => (h.or -= n));
     else modifier(`${m.nomDe(H(choix))} reçoit ${n} PO`, () => m.donnerOr(h, H(choix), n));
+  },
+  boitesCampagne(f) {
+    const choix = f.getAll("boites");
+    modifier("Boîtes de la campagne choisies", () => (etat.boites = [...etat.boites.filter((b) => choix.includes(b)), ...choix.filter((b) => !etat.boites.includes(b))]));
   },
   boite(f) {
     const nom = f.get("nom").trim();

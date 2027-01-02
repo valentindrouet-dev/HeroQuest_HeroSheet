@@ -275,25 +275,27 @@ function missionDe(etat, h) {
 /* ---------- Ville et quête ---------- */
 
 export function lieu(etat, ui) {
-  return etat.quete ? quete(etat) : ville(etat, ui);
+  return etat.quete ? quete(etat, ui) : ville(etat, ui);
 }
 
 const couverture = (boite) => `assets/campagnes/${boite}.webp`;
 // Affiche d'une quête : décor de la campagne, étendard au numéro de la quête, titre.
-export function affiche(ref, titre, balise = "h2") {
+export function affiche(ref, titre, balise = "h2", boites = []) {
   const q = QUETES[ref];
+  const maison = !q && c.boiteDe(boites, ref); // boîte ajoutée à la main
   if (q?.sansTitre) titre = `Quête ${q.n}`;
+  if (maison) titre = `Quête ${c.listeQuetes(maison).find((x) => x.ref === ref).n}`;
   const decor = q?.sansTitre ? "" : theme.imageTheme(q?.boite === "delthrak" ? "delthrak" : "depart");
-  return html`<div class="affiche"><img src="${decor || couverture(q?.boite ?? "base")}" alt="" />${q && !q.sansTitre ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : "Quête libre"}${q ? html`<small>${q.sansTitre ? `${toutes(q.boite).length} quêtes` : `Quête ${q.n} sur ${toutes(q.boite).length}`}</small>` : ""}</p>`;
+  return html`<div class="affiche"><img src="${decor || couverture(q?.boite ?? "base")}" alt="" />${q && !q.sansTitre ? etendard(q.n) : ""}</div><div class="hq-recit">${balise === "h1" ? html`<h1>${titre}</h1>` : html`<h2>${titre}</h2>`}</div><p class="campagne">${q ? BOITES[q.boite] : maison ? maison.nom : "Quête libre"}${q ? html`<small>${q.sansTitre ? `${toutes(q.boite).length} quêtes` : `Quête ${q.n} sur ${toutes(q.boite).length}`}</small>` : ""}</p>`;
 }
 const toutes = (boite) => Object.entries(QUETES).filter(([, q]) => q.boite === boite);
 
-function quete(etat) {
+function quete(etat, { collection: boites } = {}) {
   const q = QUETES[etat.quete.ref];
   const engages = m.groupe(etat).filter((h) => m.enQuete(etat, h));
   const note = theme.imageTheme("note");
-  return html`<article class="hq-fiche volet">${affiche(etat.quete.ref, etat.quete.titre, "h1")}${q?.suite ? html`<p class="aide centre">La suite s’enchaîne sans repos ni boutiques.</p>` : ""}
-    ${bouton("Terminer la quête", "bilan", {}, { classe: "hq-action" })}</article>
+  return html`<article class="hq-fiche volet">${affiche(etat.quete.ref, etat.quete.titre, "h1", boites)}${q?.suite ? html`<p class="aide centre">La suite s’enchaîne sans repos ni boutiques.</p>` : ""}
+    ${bouton("Terminer la quête", "bilan", {}, { classe: "hq-action" })}${bouton("Annuler la quête", "annulerQuete", {}, { classe: "large sobre" })}</article>
     <h2>Effets en attente</h2>${note ? html`<img class="note" src="${note}" alt="" />` : ""}<p class="aide">Effacés à la fin de la quête.</p>
     <textarea id="note" class="hq-recit" rows="3" maxlength="2000" data-change="note" aria-label="Effets en attente" placeholder="Ex. Barbare : 1 dé de moins à la prochaine défense">${etat.quete.note}</textarea>
     <h2>Mode ${MODES[etat.mode].nom}</h2><p>${MODES[etat.mode].texte}</p>
@@ -319,33 +321,32 @@ function ville(etat, { h, boutique, photo }) {
 
 const jourLisible = (d) =>
   d ? new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
-const reussies = (etat, b) => toutes(b).filter(([ref]) => m.reussie(etat, ref)).length;
+const reussies = (etat, x) => c.listeQuetes(x).filter((q) => m.reussie(etat, q.ref)).length;
 
 // Détail d'une campagne : les numéros seulement, les titres se découvrent en jouant.
-export const parcours = (etat, b) =>
-  html`<p class="centre">${reussies(etat, b)} quête${reussies(etat, b) > 1 ? "s" : ""} réussie${reussies(etat, b) > 1 ? "s" : ""} sur ${toutes(b).length}</p><div class="parcours">${toutes(b).map(([ref, q]) => {
-    const ok = m.reussie(etat, ref);
-    return bouton(q.n, "depart", { ref }, { classe: ok ? "ok" : "", off: !!etat.quete || !!etat.enchaine, nom: `Quête ${q.n}${ok ? ", réussie" : ""}` });
+export const parcours = (etat, x) =>
+  html`<p class="centre">${reussies(etat, x)} quête${reussies(etat, x) > 1 ? "s" : ""} réussie${reussies(etat, x) > 1 ? "s" : ""} sur ${c.quetesDe(x)}</p><div class="parcours">${c.listeQuetes(x).map((q) => {
+    const ok = m.reussie(etat, q.ref);
+    return bouton(q.n, "depart", { ref: q.ref }, { classe: ok ? "ok" : "", off: !!etat.quete || !!etat.enchaine, nom: `Quête ${q.n}${ok ? ", réussie" : ""}` });
   })}</div><p class="aide">${etat.quete ? "Une quête est en cours." : etat.enchaine ? "La quête suivante s’enchaîne directement." : "Touche un numéro pour préparer cette quête."}</p>`;
 
 export const compteRendu = (l) =>
   html`<p class="centre campagne">${l.victoire ? "Victoire" : "Échec"}<small>${[QUETES[l.ref]?.sansTitre ? "" : QUETES[l.ref] ? `${BOITES[QUETES[l.ref].boite]}, quête ${QUETES[l.ref].n}` : "Quête libre", jourLisible(l.date)].filter(Boolean).join(" · ")}</small></p><ul class="liste">${l.lignes.map((a) => html`<li><div><b>${a.nom}</b></div><span>${a.vivant ? [a.xp && `+${a.xp} XP`, a.or && `+${a.or} PO`].filter(Boolean).join(", ") || "En vie" : "Tombé au combat"}</span></li>`)}</ul>`;
 
 export function carnet(etat, { carnet: partie = "campagne", collection: boites = [] } = {}) {
-  return html`<h1 class="hq-titre">Carnet</h1><div class="parties">${onglets([["campagne", "Campagne"], ["collection", "Collection"]], partie, "carnet")}</div>${partie === "collection" ? collection(boites) : campagnes(etat)}`;
+  return html`<h1 class="hq-titre">Carnet</h1><div class="parties">${onglets([["campagne", "Campagne"], ["collection", "Collection"]], partie, "carnet")}</div>${partie === "collection" ? collection(boites) : campagnes(etat, boites)}`;
 }
 
-// Les deux campagnes détaillées, puis toute extension déjà commencée.
-const ouverte = (etat, b) => b === "base" || b === "delthrak" || etat.journal.some((l) => QUETES[l.ref]?.boite === b);
-
-function campagnes(etat) {
+// Les boîtes de la campagne, dans l’ordre où elles ont été ajoutées.
+function campagnes(etat, boites) {
   const tombes = etat.heros.filter((h) => h.etat === "mort" && !etat.groupe.includes(h.id));
   const retard = etat.journal.length - etat.exporte;
-  return html`${Object.entries(BOITES).filter(([b]) => ouverte(etat, b)).map(([b, nom]) => {
-      const n = reussies(etat, b);
-      const total = toutes(b).length;
-      return bouton(html`<img src="${theme.imageTheme(b) || couverture(b)}" alt="" /><span class="ligne"><b>${nom}</b><b>${n} / ${total}</b></span>${segments(total, n)}`, "campagne", { b }, { classe: "hq-campagne", nom: `${nom}, ${n} quêtes réussies sur ${total}` });
-    })}
+  return html`${c.enCampagne(boites, etat.boites).map((x) => {
+      const nom = BOITES[x.id] ?? x.nom;
+      const n = reussies(etat, x);
+      const total = c.quetesDe(x);
+      return bouton(html`${BOITES[x.id] ? html`<img src="${theme.imageTheme(x.id) || couverture(x.id)}" alt="" />` : ""}<span class="ligne"><b>${nom}</b><b>${n} / ${total}</b></span>${segments(total, n)}`, "campagne", { b: x.id }, { classe: `hq-campagne${BOITES[x.id] ? "" : " vierge"}`, nom: `${nom}, ${n} quêtes réussies sur ${total}` });
+    })}${bouton(html`${icone("plus")}Ajouter des boîtes à la campagne`, "boitesCampagne", {}, { classe: "large" })}
     <h2>Sauvegarde</h2><p class="aide">Un seul fichier avec tout : héros, or, XP, équipement, talents, quêtes jouées, photos et collection.${retard > 0 ? ` ${retard} quête${retard > 1 ? "s" : ""} depuis la dernière copie.` : ""}</p>
     ${bouton(html`${icone("exporter")}Exporter ma sauvegarde`, "exporter", {}, { classe: "large copie" })}${bouton(html`${icone("importer")}Importer une sauvegarde`, "importer", {}, { classe: "large copie" })}<p class="aide centre" id="copie-faite" role="status"></p>
     <h2>Quêtes jouées</h2>${
@@ -359,25 +360,49 @@ function campagnes(etat) {
 }
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-const boite = (x, classe) =>
+export const boite = (x, classe) =>
   BOITES[x.id] ? html`<span class="boite ${classe}"><img src="assets/boites/${x.id}.webp" alt="" /></span>` : html`<span class="boite ${classe} vierge">${icone("carnet")}</span>`;
+
+// « 28 figurines, 3 peintes »
+const peinture = (x) => {
+  const { total, peintes } = c.figurinesDe(x);
+  return total ? html`<small>${pluriel(total, "figurine")}, ${pluriel(peintes, "peinte")}</small>` : "";
+};
 
 function collection(boites) {
   const t = c.totaux(boites);
-  return html`<dl class="trio quatre"><div><dt>${t.boites > 1 ? "Boîtes" : "Boîte"}</dt><dd>${t.boites}</dd></div><div><dt>${t.quetes > 1 ? "Quêtes" : "Quête"}</dt><dd>${t.quetes}</dd></div><div><dt>${t.parties > 1 ? "Parties" : "Partie"}</dt><dd>${t.parties}</dd></div><div><dt>Payé</dt><dd>${c.ecrirePrix(t.prix)}</dd></div></dl>${
+  const total = (n, mot, valeur = n) => html`<div><dt>${mot}${n > 1 ? "s" : ""}</dt><dd>${valeur}</dd></div>`;
+  return html`<dl class="trio totaux">${total(t.boites, "Boîte")}${total(t.quetes, "Quête")}${total(t.parties, "Partie")}${total(t.figurines, "Figurine")}${total(2, "Peinte", t.peintes)}${total(0, "Payé", c.ecrirePrix(t.prix))}</dl>${
     boites.length
-      ? html`<ul class="journal boites">${boites.map((x) => html`<li>${bouton(html`${boite(x, "petite")}<span><b>${c.nomDe(x)}</b><small>${pluriel(c.quetesDe(x), "quête")}, ${pluriel(x.parties, "partie")}</small></span><b class="prix">${c.ecrirePrix(x.prix)}</b>${icone("suite")}`, "boite", { b: x.id })}</li>`)}</ul>`
+      ? html`<ul class="journal boites">${boites.map((x) => html`<li>${bouton(html`${boite(x, "petite")}<span><b>${c.nomDe(x)}</b><small>${pluriel(c.quetesDe(x), "quête")}, ${pluriel(x.parties, "partie")}</small>${peinture(x)}</span><b class="prix">${c.ecrirePrix(x.prix)}</b>${icone("suite")}`, "boite", { b: x.id })}</li>`)}</ul>`
       : html`<p class="vide">Aucune boîte dans la collection.</p>`
   }${bouton(html`${icone("plus")}Ajouter une boîte`, "nouvelleBoite", {}, { classe: "large" })}`;
 }
 
-// Fenêtre d'une boîte : couverture, parties, prix et quêtes.
+// Une pastille à cocher par figurine.
+const figurines = (x) =>
+  html`<p class="ligne total"><b>${pluriel(c.figurinesDe(x).total, "figurine")}</b><b>${pluriel(c.figurinesDe(x).peintes, "peinte")}</b></p>${c.groupesDe(x).map(
+    (g, _, groupes) => html`${groupes.length > 1 ? html`<h3 class="ligne"><span>${g.titre}</span><small>${g.peintes} / ${g.total}</small></h3>` : ""}<ul class="liste peinture">${g.liste.map(
+      ([cle, nom, n]) => html`<li><div><b>${nom}</b>${n > 1 ? html`<small>×${n}</small>` : ""}</div><span class="pastilles">${Array.from({ length: n }, (_, i) => {
+        const peinte = c.estPeinte(x, cle, i);
+        return bouton(peinte ? icone("ok") : html`<i></i>`, "peindre", { b: x.id, cle, i }, { classe: "coche", appuye: peinte, nom: `${nom}${n > 1 ? ` ${i + 1} sur ${n}` : ""}, peinte` });
+      })}</span></li>`,
+    )}</ul>`,
+  )}`;
+export const voletsBoite = (etat, x, volet) =>
+  c.figurinesDe(x).total
+    ? html`${onglets([["figurines", "Figurines"], ["quetes", "Quêtes"]], volet, "voletBoite", { b: x.id })}${volet === "quetes" ? parcours(etat, x) : figurines(x)}`
+    : html`<h3>${pluriel(c.quetesDe(x), "quête")}</h3>${parcours(etat, x)}`;
+export const liaisonCampagne = (etat, x) =>
+  etat.boites.includes(x.id)
+    ? bouton(html`${icone("ok")}Dans la campagne`, "liaisonCampagne", { b: x.id }, { classe: "large", appuye: true })
+    : bouton(html`${icone("plus")}Ajouter à la campagne`, "liaisonCampagne", { b: x.id }, { classe: "large", appuye: false });
+
+// Fenêtre d'une boîte : couverture, parties, prix, figurines et quêtes.
 export const champPrix = (prix, suivi = "") =>
   html`<label class="ligne"><span>Prix payé</span><span class="euros"><input id="boite-prix" name="prix" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00" value="${c.saisie(prix)}"${suivi ? html` data-input="prixBoite" data-b="${suivi}"` : ""} />€</span></label><p class="erreur" id="erreur" role="alert"></p>`;
-export const ficheBoite = (etat, x) =>
-  html`${boite(x, "grande")}<div class="ligne"><span>Parties jouées</span><span class="compte">${bouton(icone("moins"), "partie", { b: x.id, d: -1 }, { classe: "pas", off: !x.parties, nom: "Une partie de moins" })}<b id="boite-parties">${x.parties}</b>${bouton(icone("plus"), "partie", { b: x.id, d: 1 }, { classe: "pas", nom: "Une partie de plus" })}</span></div>${
-    BOITES[x.id] ? html`<p class="aide">Chaque quête terminée dans l’app ajoute une partie.</p>` : ""
-  }${champPrix(x.prix, x.id)}<h3>${pluriel(c.quetesDe(x), "quête")}</h3>${BOITES[x.id] ? parcours(etat, x.id) : html`<p class="aide">Pour jouer l’une d’elles : Partir en quête, puis « Autre quête… ».</p>`}${bouton("Retirer de ma collection", "retirerBoite", { b: x.id }, { classe: "large danger" })}`;
+export const ficheBoite = (etat, x, volet) =>
+  html`${boite(x, "grande")}<div class="ligne"><span>Parties jouées</span><span class="compte">${bouton(icone("moins"), "partie", { b: x.id, d: -1 }, { classe: "pas", off: !x.parties, nom: "Une partie de moins" })}<b id="boite-parties">${x.parties}</b>${bouton(icone("plus"), "partie", { b: x.id, d: 1 }, { classe: "pas", nom: "Une partie de plus" })}</span></div><p class="aide">Chaque quête terminée dans l’app ajoute une partie.</p>${champPrix(x.prix, x.id)}<div id="boite-campagne">${liaisonCampagne(etat, x)}</div><div id="boite-volets">${voletsBoite(etat, x, volet)}</div>${bouton("Retirer de ma collection", "retirerBoite", { b: x.id }, { classe: "large danger" })}`;
 
 // Images facultatives du joueur : deux fichiers indépendants, gardés sur l'appareil.
 export const packs = () =>

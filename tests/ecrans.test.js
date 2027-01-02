@@ -49,7 +49,7 @@ test("PV et Esprit entamés passent en rouge, sur le Groupe et sur la fiche", ()
 
 test("ni annulation, ni message surgissant, ni texte sous l'heure", () => {
   const lire = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-  for (const f of ["js/app.js", "js/vues.js", "js/ui.js", "index.html"]) assert.doesNotMatch(lire(f), /"annuler"|Annuler|bulle|id="tete"/, f);
+  for (const f of ["js/app.js", "js/vues.js", "js/ui.js", "index.html"]) assert.doesNotMatch(lire(f), /"annuler"|Annuler(?! la quête)|bulle|id="tete"/, f);
 });
 
 test("talents : nom et rang sur une ligne, coche verte pour un talent préparé, rond vide sinon", () => {

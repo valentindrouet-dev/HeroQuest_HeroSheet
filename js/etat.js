@@ -1,7 +1,7 @@
 // Règles et sauvegarde. Aucun accès à la page : tout est testable avec Node.
-// Les fonctions modifient l'état reçu ; l'interface en garde une copie pour
-// pouvoir annuler.
-import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES } from "./donnees.js";
+// Les fonctions modifient l’état reçu. commencer() garde une copie des héros pour
+// pouvoir annuler la quête.
+import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 
 export const VERSION = 3;
@@ -15,6 +15,9 @@ const uniques = (v, garder) => [...new Set(tableau(v))].filter(garder);
 
 /* ---------- Création ---------- */
 
+// Boîtes dont les quêtes font partie de la campagne. Celles ajoutées à la main portent un identifiant « perso-1 ».
+const BOITES_DEPART = ["base", "delthrak"];
+
 export function nouvelEtat() {
   const etat = {
     version: VERSION,
@@ -26,6 +29,7 @@ export function nouvelEtat() {
     quete: null,
     enchaine: null,
     journal: [],
+    boites: [...BOITES_DEPART],
     exporte: 0,
   };
   for (const classe of ["barbare", "nain", "elfe", "enchanteur"])
@@ -338,14 +342,49 @@ export function refDeTitre(titre) {
 export const titreDe = (ref, libre = "") => QUETES[ref]?.titre || libre;
 export const reussie = (etat, ref) => etat.journal.some((l) => l.victoire && l.ref === ref);
 
+// Première quête non réussie, dans l'ordre des boîtes de la campagne.
 export function prochaineQuete(etat) {
   if (etat.enchaine) return etat.enchaine;
-  return Object.keys(QUETES).find((ref) => ref.startsWith("base-") && !reussie(etat, ref)) || "";
+  for (const b of etat.boites) {
+    const ref = Object.keys(QUETES).find((r) => QUETES[r].boite === b && !reussie(etat, r));
+    if (ref) return ref;
+  }
+  return "";
 }
 
-export function commencer(etat, ref, titre, equipe) {
-  etat.quete = { ref, titre: titreDe(ref, titre), equipe, note: "" };
+export function ajouterBoite(etat, b) {
+  if (b && !etat.boites.includes(b)) etat.boites.push(b);
+}
+export function retirerBoite(etat, b) {
+  etat.boites = etat.boites.filter((x) => x !== b);
+}
+
+// avant : copie des héros au départ, pour pouvoir annuler la quête sans conséquence.
+export function commencer(etat, ref, titre, equipe, boite = QUETES[ref]?.boite) {
+  const { heros, groupe, enchaine, boites } = etat;
+  const avant = structuredClone({ heros, groupe, enchaine, boites });
+  etat.quete = { ref, titre: titreDe(ref, titre), equipe, note: "", avant };
   etat.enchaine = null;
+  ajouterBoite(etat, boite);
+}
+
+// La quête n'a jamais eu lieu : rien au journal, et les héros redeviennent ce qu'ils étaient au départ.
+// Seuls leur nom et leurs notes, qui ne dépendent pas de la partie, gardent leur dernière version.
+export function annulerQuete(etat) {
+  const { ref, avant, equipe } = etat.quete;
+  etat.quete = null;
+  if (avant) {
+    for (const h of avant.heros) {
+      const actuel = trouver(etat, h.id);
+      if (actuel) Object.assign(h, { nom: actuel.nom, notes: actuel.notes });
+    }
+    Object.assign(etat, avant);
+    return;
+  }
+  // Quête commencée avant la version 1.14 : pas de copie, le groupe se repose comme en ville.
+  const [derniere] = etat.journal;
+  if (derniere?.victoire && QUETES[derniere.ref]?.suite === ref) etat.enchaine = ref;
+  else equipe.map((id) => trouver(etat, id)).forEach(reposer);
 }
 
 export const gainXp = (etat, h, victoire, vivant) =>
@@ -506,6 +545,18 @@ function nettoyerHeros(h, sauts) {
   return propre;
 }
 
+// Copie des héros prise au départ de la quête. Illisible ou absente : null, sans gêner la partie en cours.
+function avantQuete(v, boite) {
+  try {
+    const vus = new Set();
+    const heros = v.heros.map((h) => nettoyerHeros(h, vus));
+    const groupe = uniques(v.groupe, (id) => vus.has(id)).slice(0, MAX_GROUPE);
+    return groupe.length ? { heros, groupe, enchaine: QUETES[v.enchaine] ? v.enchaine : null, boites: uniques(v.boites, boite) } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Accepte toute sauvegarde connue et la rend au format actuel. Lève une erreur
 // si elle est illisible : l'appelant garde alors la campagne en cours.
 export function charger(brut) {
@@ -522,6 +573,7 @@ export function charger(brut) {
     suivant: 1,
     heros,
     groupe: connus(v.groupe).slice(0, MAX_GROUPE),
+    boites: [],
     quete: null,
     enchaine: QUETES[v.enchaine] ? v.enchaine : null,
     journal: tableau(v.journal)
@@ -542,15 +594,23 @@ export function charger(brut) {
     exporte: entier(v.exporte, 0, 99999, 0),
   };
   if (!etat.groupe.length) throw new Error("groupe vide");
+  // Avant la version 1.14 : base, Delthrak et toute extension déjà commencée.
+  const boite = (b) => typeof b === "string" && (Object.hasOwn(BOITES, b) || /^perso-\d{1,6}$/.test(b));
+  const entamees = [...etat.journal].reverse().concat(v.quete ?? []).map((l) => QUETES[l.ref]?.boite);
+  etat.boites = uniques(Array.isArray(v.boites) ? v.boites : [...BOITES_DEPART, ...entamees], boite);
   const equipe = connus(v.quete?.equipe);
-  if (ref(v.quete?.ref) && equipe.length)
+  if (ref(v.quete?.ref) && equipe.length) {
     etat.quete = {
       ref: v.quete.ref,
       titre: titreDe(v.quete.ref, texte(v.quete.titre, 90)),
       equipe,
       note: texte(v.quete.note, 2000),
     };
-  const numeros = [...vus, ...heros.flatMap((h) => h.sac.map((o) => o.id))].map(
+    const avant = avantQuete(v.quete.avant, boite);
+    if (avant) etat.quete.avant = avant;
+  }
+  const tous = [...heros, ...(etat.quete?.avant?.heros ?? [])];
+  const numeros = tous.flatMap((h) => [h.id, ...h.sac.map((o) => o.id)]).map(
     (id) => +id.replace(/\D/g, "") || 0,
   );
   etat.suivant = Math.max(0, ...numeros) + 1;

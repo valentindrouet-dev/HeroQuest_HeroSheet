@@ -290,3 +290,64 @@ test("catalogue cohérent", () => {
     assert.ok(m.maitriseValide(t.conseil.talents));
   }
 });
+
+test("annuler une quête : rien au journal, et chaque héros redevient ce qu'il était", () => {
+  const e = m.nouvelEtat();
+  const [a, b] = m.groupe(e);
+  a.or = 50;
+  const avant = structuredClone({ heros: e.heros, groupe: e.groupe, boites: e.boites, journal: e.journal });
+  m.commencer(e, "morcar-1", "", [...e.groupe]);
+  assert.deepEqual(e.boites, ["base", "delthrak", "morcar"]);
+  a.pv = 1;
+  a.or = 300;
+  a.sac = [];
+  a.nom = "Conan";
+  m.mourir(e, b);
+  m.annulerQuete(e);
+  assert.equal(e.quete, null);
+  avant.heros[0].nom = "Conan"; // le nom choisi pendant la quête reste
+  assert.deepEqual({ heros: e.heros, groupe: e.groupe, boites: e.boites, journal: e.journal }, avant);
+});
+test("annuler une quête après un rechargement, et dans une suite de quêtes", () => {
+  const relire = (e) => m.charger(JSON.parse(JSON.stringify(e)));
+  let e = m.nouvelEtat();
+  m.commencer(e, "delthrak-11", "", [...e.groupe]);
+  m.terminer(e, true, e.groupe.map((id) => ({ id, vivant: true, or: 0 })));
+  m.groupe(e)[0].pv = 3;
+  m.commencer(e, "delthrak-12", "", [...e.groupe]);
+  m.groupe(e)[0].pv = 1;
+  e = relire(e);
+  m.annulerQuete(e);
+  assert.equal(e.enchaine, "delthrak-12");
+  assert.equal(m.groupe(e)[0].pv, 3);
+  assert.equal(e.journal.length, 1);
+});
+test("annuler une quête commencée avant la 1.14, sans copie du départ", () => {
+  const e = m.nouvelEtat();
+  m.commencer(e, "base-1", "", [...e.groupe]);
+  delete e.quete.avant;
+  delete e.boites;
+  const lu = m.charger(JSON.parse(JSON.stringify(e)));
+  assert.deepEqual(lu.boites, ["base", "delthrak"]);
+  m.groupe(lu)[0].pv = 2;
+  m.annulerQuete(lu);
+  assert.equal(lu.quete, null);
+  assert.equal(m.groupe(lu)[0].pv, 8);
+  assert.equal(lu.journal.length, 0);
+});
+test("une copie du départ illisible ne gêne pas la quête en cours", () => {
+  const e = m.nouvelEtat();
+  m.commencer(e, "base-1", "", [...e.groupe]);
+  for (const avant of [null, 4, { heros: [{}] }, { heros: [], groupe: [] }]) {
+    const lu = m.charger(JSON.parse(JSON.stringify({ ...e, quete: { ...e.quete, avant } })));
+    assert.equal(lu.quete.ref, "base-1");
+    assert.equal(lu.quete.avant, undefined);
+  }
+});
+test("la quête suivante suit l'ordre des boîtes de la campagne", () => {
+  const e = m.nouvelEtat();
+  e.boites = ["glaces", "base"];
+  assert.equal(m.prochaineQuete(e), "glaces-1");
+  e.boites = [];
+  assert.equal(m.prochaineQuete(e), "");
+});
