@@ -235,6 +235,8 @@ dialog::backdrop { background: #120806a6; }
 .c-enchanteur { --classe: #27457a; }
 .c-berserker { --classe: #6d2f6e; }
 .c-explorateur { --classe: #535e14; }
+.c-chevalier { --classe: #8a2a56; }
+.c-druide { --classe: #3f6420; }
 
 .hq-visuel { display: block; width: 100%; object-fit: cover; }
 .figure { background: radial-gradient(circle at 50% 35%, #fbe9bb, #e3bd78 75%, #cf9f58); }
@@ -271,6 +273,29 @@ dialog::backdrop { background: #120806a6; }
 .hq-segments .plein { background: var(--hq-vie); }
 .esprit .plein { background: var(--hq-esprit); }
 
+/* ---------- Effectif : choisir le groupe ---------- */
+.effectif { margin: 12px -8px 0; }
+.perso { position: relative; display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 8px; border-top: 1px solid #b28b6080; color: var(--hq-encre); cursor: pointer; }
+.perso:last-child { border-bottom: 1px solid #b28b6080; }
+.perso:has(:checked) { background: #fff3cf; box-shadow: inset 3px 0 var(--classe); }
+.perso input { position: absolute; opacity: 0; pointer-events: none; }
+.perso:focus-within:has(:focus-visible) { outline: 2px solid var(--hq-rouge); outline-offset: -2px; }
+.perso .table.hq-visuel { width: clamp(78px, 23vw, 104px); height: 80px; flex: none; border: 1px solid var(--hq-bord); border-radius: 4px; }
+.qui { flex: 1; display: grid; gap: 2px; line-height: 1.2; }
+.qui b { color: var(--classe); font-size: 1.125rem; }
+.qui small { font-size: 0.8125rem; }
+.valeurs { display: flex; flex-wrap: wrap; gap: 2px clamp(4px, 1.7vw, 10px); margin: 2px 0; }
+.valeurs i { display: flex; align-items: center; gap: 2px; font-style: normal; }
+.valeurs .ic { width: 15px; height: 15px; color: var(--hq-vie); }
+.valeurs i + i .ic { color: var(--hq-esprit); }
+.valeurs .de { width: 19px; height: 19px; }
+.perso > .ic { width: 26px; height: 26px; flex: none; padding: 3px; border: 1.5px solid var(--hq-bord); border-radius: 50%; color: transparent; stroke-width: 3.4; }
+.perso:has(:checked) > .ic { border-color: var(--hq-vert); background: var(--hq-vert); color: var(--hq-ivoire); }
+.pied { position: sticky; bottom: 0; z-index: 1; margin: 0 -18px -20px; padding: 10px 18px 14px; border-radius: inherit; background: #ecdfba; box-shadow: 0 -6px 12px #ecdfba; }
+.pied::after { content: ""; position: absolute; inset: 100% 0 auto; height: calc(14px + var(--bas)); background: #ecdfba; } /* la liste ne dépasse pas dessous */
+.pied .erreur { margin: 0 0 8px; text-align: center; }
+.pied button { margin: 0; }
+
 /* ---------- Table ---------- */
 .titre-page { align-items: baseline; padding: 0 4px; margin-bottom: 9px; }
 .version { margin-left: 9px; opacity: 0.75; font-size: 0.75rem; }
@@ -294,6 +319,7 @@ dialog::backdrop { background: #120806a6; }
 .hq-des .de { width: 23px; height: 23px; }
 .jet { white-space: nowrap; }
 small:has(.jet) { margin-top: 4px; }
+.jet .piece { width: 1.4em; height: 1.4em; margin: -0.3em 0; vertical-align: -0.27em; }
 .jet .de { width: 1.6em; height: 1.6em; margin: -0.3em 0; vertical-align: -0.17em; }
 .ressources { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-evenly; min-height: 38px; padding-inline: 4px; }
 .puce { position: relative; min-width: 44px; min-height: 36px; padding: 0 3px; gap: 5px; border: 0; background: none; font-size: 0.9375rem; white-space: nowrap; }

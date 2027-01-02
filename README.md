@@ -8,7 +8,7 @@ Projet personnel et indépendant, sans lien avec Hasbro ni Avalon Hill. Les port
 
 - **Groupe** : les quatre héros d’un coup d’œil, avec PV, dés, talents, sorts et états (venin, immobilisé, rejetons).
 - **Héros** : fiche, sac, sorts et talents. L’équipement et les artefacts comptent dans les dés et les PV.
-- **Ville** ou **Quête** : départ, groupe, armurerie, alchimiste, puis bilan.
+- **Ville** ou **Quête** : choix du groupe parmi les onze personnages des boîtes possédées, armurerie, alchimiste, puis bilan.
 - **Carnet, Campagne** : boîtes jouées dans la campagne (à choisir dans la collection) et leur progression, export et import de la sauvegarde, quêtes jouées, réglages (mort Standard, Héroïque ou Saga).
 - **Carnet, Collection** : boîtes possédées, nombre de quêtes, parties jouées et prix payé. Chaque quête terminée ajoute une partie à sa boîte. Les figurines de chaque boîte sont listées, à cocher une par une quand elles sont peintes.
 

@@ -1,7 +1,7 @@
 // Règles et sauvegarde. Aucun accès à la page : tout est testable avec Node.
 // Les fonctions modifient l’état reçu. commencer() garde une copie des héros pour
 // pouvoir annuler la quête.
-import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES } from "./donnees.js";
+import { CLASSES, PERSOS, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 
 export const VERSION = 3;
@@ -39,13 +39,15 @@ export function nouvelEtat() {
 
 const nouvelId = (etat, prefixe) => prefixe + etat.suivant++;
 
-// stats : valeurs recopiées depuis la carte, pour les classes sans valeurs connues.
-export function creerHeros(etat, classe, stats = null) {
+// stats : valeurs corrigées d'après la carte, sinon null pour suivre celles de la classe.
+export function creerHeros(etat, perso, stats = null) {
+  const { classe } = PERSOS[perso];
   const h = {
     id: nouvelId(etat, "h"),
     classe,
+    perso,
     nom: "",
-    stats: CLASSES[classe].stats ? null : stats,
+    stats,
     pv: 0,
     esprit: 0,
     or: 0,
@@ -80,8 +82,8 @@ export function creerHeros(etat, classe, stats = null) {
 
 export const trouver = (etat, id) => etat.heros.find((h) => h.id === id);
 export const groupe = (etat) => etat.groupe.map((id) => trouver(etat, id));
-export const nomDe = (h) => h.nom || CLASSES[h.classe].nom;
-export const statsDe = (h) => CLASSES[h.classe].stats || h.stats;
+export const nomDe = (h) => h.nom || PERSOS[h.perso].nom;
+export const statsDe = (h) => h.stats || CLASSES[h.classe].stats;
 export const niveau = (h) => 1 + h.talents.length;
 export const infos = (o) => ({ ...OBJETS[o.ref], ...o });
 export const enQuete = (etat, h) => !!etat.quete?.equipe.includes(h.id);
@@ -99,7 +101,7 @@ export function combat(h) {
     arme,
     atq: (arme?.atq || stats.atq) + (arme?.distance ? 0 : somme(p, "bonusAtq")),
     def: stats.def + somme(p, "def"),
-    dep: Math.min(stats.dep, ...p.map((o) => o.des || stats.dep)),
+    dep: CLASSES[h.classe].plates ? stats.dep : Math.min(stats.dep, ...p.map((o) => o.des || stats.dep)),
     cases: somme(p, "cases"),
   };
 }
@@ -108,10 +110,11 @@ export const equipable = (o) =>
   !!(o.emplacement || o.def || o.bonusAtq || o.pvMax) && o.type !== "potion";
 export const autorise = (h, o) => !o.sauf?.includes(h.classe);
 
-// Écoles de magie du héros : une pour l'Elfe, les trois autres à l'Enchanteur.
+// Écoles de magie du héros : une pour l'Elfe, les trois autres à l'Enchanteur, la sienne au Druide.
 export function ecolesDe(etat, h) {
   if (h.classe === "elfe") return [etat.ecoleElfe];
   if (h.classe === "enchanteur") return Object.keys(ECOLES).filter((e) => e !== etat.ecoleElfe);
+  if (h.classe === "druide") return ["nature"];
   return [];
 }
 export const sortsDe = (etat, h) => {
@@ -312,11 +315,27 @@ export const basculer = (liste, v) =>
 export function composer(etat, ids) {
   etat.groupe = ids.slice(0, MAX_GROUPE);
 }
-// Un nouveau personnage de la même classe prend la place ; l'ancien reste en mémoire.
+// Fiche d'un personnage : celle du groupe, sinon la dernière encore en vie.
+const ficheDe = (etat, perso) =>
+  groupe(etat).find((h) => h.perso === perso) || etat.heros.findLast((h) => h.perso === perso && h.etat !== "mort");
+// Personnages disponibles : ceux du jeu de base, des boîtes possédées, et tous ceux qui ont déjà une fiche.
+// neuf : jamais joué, h montre alors ce qu'il aurait au départ.
+export const effectif = (etat, boites) =>
+  Object.keys(PERSOS).flatMap((perso) => {
+    const h = ficheDe(etat, perso);
+    if (!h && !PERSOS[perso].boites.some((b) => b === "base" || boites.includes(b))) return [];
+    return [{ perso, h: h || creerHeros({ heros: [], suivant: 1 }, perso), neuf: !h, present: !!h && etat.groupe.includes(h.id) }];
+  });
+// Le groupe garde l'ordre des classes : remplacer un héros par un autre de sa classe ne déplace personne.
+export function recruter(etat, persos) {
+  const rang = (p) => Object.keys(CLASSES).indexOf(PERSOS[p].classe);
+  composer(etat, [...persos].sort((a, b) => rang(a) - rang(b)).map((p) => (ficheDe(etat, p) || creerHeros(etat, p)).id));
+}
+// Le même personnage reprend la place au niveau 1 ; l'ancien reste en mémoire.
 export function remplacer(etat, h) {
   h.etat = "mort";
   h.pv = 0;
-  const neuf = creerHeros(etat, h.classe, h.stats);
+  const neuf = creerHeros(etat, h.perso, h.stats);
   etat.groupe = etat.groupe.map((id) => (id === h.id ? neuf.id : id));
   return neuf;
 }
@@ -507,8 +526,9 @@ function nettoyerHeros(h, sauts) {
   const id = texte(h?.id, 20);
   if (!CLASSES[classe] || !id || sauts.has(id)) throw new Error("fiche illisible");
   sauts.add(id);
-  const s = h.stats || {};
-  const stats = CLASSES[classe].stats
+  const perso = Object.hasOwn(PERSOS, h.perso ?? "") && PERSOS[h.perso].classe === classe ? h.perso : classe;
+  const s = h.stats;
+  const stats = !s || !CLASSES[classe].aVerifier
     ? null
     : {
         pv: entier(s.pv, 1, 20, 6), esprit: entier(s.esprit, 0, 20, 2), atq: entier(s.atq, 1, 9, 1),
@@ -521,7 +541,7 @@ function nettoyerHeros(h, sauts) {
   });
   if (!maitriseValide(prepares)) prepares[2] = null;
   const propre = {
-    id, classe, stats,
+    id, classe, perso, stats,
     nom: texte(h.nom, 24).trim(),
     pv: 0,
     esprit: 0,

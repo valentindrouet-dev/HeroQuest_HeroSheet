@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as m from "../js/etat.js";
-import { QUETES, SORTS, OBJETS, CLASSES } from "../js/donnees.js";
+import { QUETES, SORTS, OBJETS, CLASSES, PERSOS, BOITES, MAGIES } from "../js/donnees.js";
 import { TALENTS } from "../js/talents.js";
 
 const depart = () => {
@@ -210,6 +210,67 @@ test("écoles de magie partagées entre l'Elfe et l'Enchanteur", () => {
   assert.ok(m.sortsDe(e, elfe).includes("eau-de-guerison"));
 });
 
+test("l'effectif suit les boîtes possédées et garde la progression de chacun", () => {
+  const { e, barbare } = depart();
+  const noms = (boites) => m.effectif(e, boites).map((x) => x.perso);
+  assert.deepEqual(noms([]), ["barbare", "nain", "elfe", "enchanteur"]);
+  assert.deepEqual(noms(["lune", "glaces"]), ["barbare", "nain", "elfe", "enchanteur", "barbare-glaces", "chevalier"]);
+  assert.equal(noms(Object.keys(BOITES)).length, 11);
+  assert.equal(e.heros.length, 4); // regarder l'effectif ne crée personne
+
+  barbare.or = 120;
+  m.recruter(e, ["elfe", "barbare-glaces", "druide", "nain"]);
+  assert.deepEqual(m.groupe(e).map((h) => h.perso), ["barbare-glaces", "nain", "elfe", "druide"]);
+  assert.deepEqual([m.groupe(e)[0].classe, m.groupe(e)[0].or, m.pvMax(m.groupe(e)[0])], ["barbare", 0, 8]);
+  m.groupe(e)[0].or = 30;
+  m.recruter(e, ["barbare", "nain", "elfe", "druide"]);
+  assert.equal(m.groupe(e)[0], barbare);
+  assert.equal(m.groupe(e)[0].or, 120);
+  assert.equal(m.effectif(e, []).find((x) => x.perso === "barbare-glaces").h.or, 30); // sa boîte partie, sa fiche reste
+  const relu = m.charger(JSON.parse(JSON.stringify(e)));
+  assert.deepEqual(relu, e);
+  assert.equal(m.remplacer(e, m.groupe(e)[3]).perso, "druide");
+});
+
+test("héros des extensions : valeurs, équipement de départ et interdits", () => {
+  const etat = m.nouvelEtat();
+  const vu = (p) => {
+    const h = m.creerHeros(etat, p);
+    const c = m.combat(h);
+    return [h.pv, h.esprit, c.atq, c.def, c.dep];
+  };
+  assert.deepEqual(vu("chevalier"), [7, 2, 2, 3, 2]);
+  assert.deepEqual(vu("druide"), [6, 4, 1, 2, 2]);
+  assert.deepEqual(vu("berserker"), [7, 2, 3, 2, 2]);
+  assert.deepEqual(vu("explorateur"), [5, 5, 2, 2, 2]);
+  const avec = (p) => etat.heros.find((h) => h.perso === p);
+  for (const p of ["druide", "explorateur"]) {
+    assert.ok(!m.autorise(avec(p), OBJETS.casque) && !m.autorise(avec(p), OBJETS["cotte-de-mailles"]) && m.autorise(avec(p), OBJETS.bouclier), p);
+  }
+  assert.ok(!m.autorise(avec("berserker"), OBJETS.arbalete) && m.autorise(avec("berserker"), OBJETS["armure-de-plates"]));
+  for (const [p, des] of [["chevalier", 2], ["berserker", 1]]) {
+    m.equiper(avec(p), m.ajouterObjet(etat, avec(p), { ref: "armure-de-plates" }).id);
+    assert.equal(m.combat(avec(p)).dep, des, p);
+  }
+  assert.deepEqual(m.sortsDe(etat, avec("druide")), ["force-vitale", "lutin", "metamorphose"]);
+});
+
+test("une fiche d'avant l'effectif garde son personnage et ses valeurs recopiées", () => {
+  const { e } = depart();
+  m.recruter(e, ["nain", "elfe", "enchanteur", "berserker"]);
+  const brut = JSON.parse(JSON.stringify(e));
+  for (const h of brut.heros) delete h.perso;
+  Object.assign(brut.heros[4], { stats: { pv: 9, esprit: 1, atq: 3, def: 2, dep: 2 }, pv: 9, sac: [] });
+  brut.heros[0].stats = { pv: 20 }; // les quatre héros de base suivent toujours la règle
+  const relu = m.charger(brut);
+  assert.deepEqual(relu.heros.map((h) => h.perso), ["barbare", "nain", "elfe", "enchanteur", "berserker"]);
+  assert.deepEqual([m.pvMax(relu.heros[4]), relu.heros[4].pv, m.combat(relu.heros[4]).atq, m.pvMax(relu.heros[0])], [9, 9, 3, 8]);
+  brut.heros[1].perso = "elfe-miroir"; // mauvaise classe
+  brut.heros[2].perso = "elfe-miroir";
+  brut.heros[3].perso = "constructor";
+  assert.deepEqual(m.charger(brut).heros.map((h) => h.perso), ["barbare", "nain", "elfe-miroir", "enchanteur", "berserker"]);
+});
+
 test("un héros Delthrak se crée avec les valeurs de sa carte", () => {
   const { e, barbare } = depart();
   const h = m.creerHeros(e, "berserker", { pv: 7, esprit: 2, atq: 3, def: 2, dep: 2 });
@@ -283,7 +344,11 @@ test("une sauvegarde abîmée est refusée ou ramenée à des valeurs saines", (
 test("catalogue cohérent", () => {
   assert.equal(Object.keys(QUETES).length, 100);
   for (const q of Object.values(QUETES)) if (q.suite) assert.ok(QUETES[q.suite]);
-  assert.equal(Object.keys(SORTS).length, 12);
+  // Les douze sorts de la V2 restent en tête, dans leur ordre : ses sauvegardes les désignent par leur rang.
+  assert.deepEqual(Object.values(SORTS).map((s) => s.ecole), ["terre", "eau", "air", "feu", "nature"].flatMap((e) => [e, e, e]));
+  assert.ok(Object.values(SORTS).every((s) => MAGIES[s.ecole]));
+  for (const [cle, p] of Object.entries(PERSOS)) assert.ok(CLASSES[p.classe] && p.nom && p.boites.length && p.boites.every((b) => BOITES[b]), cle);
+  for (const [cle, x] of Object.entries(CLASSES)) assert.ok(PERSOS[cle].classe === cle && (TALENTS[cle] || x.capacites.length), cle);
   for (const c of Object.values(CLASSES)) for (const r of c.depart) assert.ok(OBJETS[r]);
   for (const t of Object.values(TALENTS)) {
     assert.deepEqual(t.voies.map((v) => v.talents.length), [3, 3, 3]);

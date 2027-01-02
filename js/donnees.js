@@ -23,10 +23,72 @@ export const CLASSES = {
     stats: { pv: 4, esprit: 6, atq: 1, def: 2, dep: 2 },
     depart: ["dague"],
   },
-  // Delthrak : le livret ne donne pas leurs valeurs, elles sont sur les cartes.
-  // stats: null → l'app demande de les recopier à la création.
-  berserker: { nom: "Berserker", extension: "delthrak", stats: null, depart: [] },
-  explorateur: { nom: "Explorateur", extension: "delthrak", stats: null, depart: [] },
+  // Héros des extensions. Les livrets ne donnent pas leurs valeurs : celles-ci viennent de cartes recopiées
+  // par des joueurs. aVerifier : elles se corrigent sur la fiche du héros, d'après la vraie carte.
+  chevalier: {
+    nom: "Chevalier",
+    stats: { pv: 7, esprit: 2, atq: 1, def: 2, dep: 2 },
+    depart: ["epee-courte", "bouclier"],
+    aVerifier: true,
+    plates: true, // garde tous ses dés de déplacement en armure
+    capacites: [
+      ["Défi du chevalier", "Attire sur lui un monstre errant qui visait un autre héros. Une fois par quête."],
+      ["Mur de boucliers", "Avec un bouclier, protège un héros adjacent d’une attaque. Une fois par quête."],
+      ["Inébranlable", "Avec un bouclier, revient de la mort avec 1 PV. Une fois par quête."],
+      ["Habitué à l’armure", "L’armure de plates ne le ralentit pas."],
+    ],
+  },
+  druide: {
+    nom: "Druide",
+    stats: { pv: 6, esprit: 4, atq: 1, def: 2, dep: 2 },
+    depart: ["dague"],
+    aVerifier: true,
+    capacites: [
+      ["Magie de la nature", "Trois sorts à lui, dans l’onglet Sorts."],
+      ["Jamais de métal", "Ni casque, ni cotte de mailles, ni armure de plates."],
+    ],
+  },
+  berserker: {
+    nom: "Berserker",
+    stats: { pv: 7, esprit: 2, atq: 1, def: 2, dep: 2 },
+    depart: ["epee-large"],
+    aVerifier: true,
+    capacites: [
+      ["Rage", "Perd jusqu’à 2 PV et attaque avec autant de dés en plus. Une fois par quête."],
+      ["Représailles", "À 5 PV ou moins, contre-attaque un monstre adjacent qui vient de le blesser. Une fois par quête."],
+      ["Frénésie", "À 5 PV ou moins, une seule attaque frappe tous les monstres autour de lui, diagonales comprises. Une fois par quête."],
+      ["Au contact", "Pas d’arme à distance."],
+    ],
+  },
+  explorateur: {
+    nom: "Explorateur",
+    stats: { pv: 5, esprit: 5, atq: 1, def: 2, dep: 2 },
+    depart: ["hachette"],
+    aVerifier: true,
+    capacites: [
+      ["Sens du danger", "Échange une carte de danger piochée contre une autre. Une fois par tour."],
+      ["Flair des pièges", "Zargon prévient quand il est à côté d’un piège. Il les désamorce sans trousse."],
+      ["Chasseur de trésors", "Trouve plus de trésors en fouillant."],
+      ["Jamais de métal", "Ni casque, ni cotte de mailles, ni armure de plates."],
+    ],
+  },
+};
+
+// Personnages à incarner, d'après les cartes de chaque boîte. Une classe peut en avoir plusieurs :
+// mêmes règles, autre portrait, et chacun sa progression. f : accord au féminin.
+// La clé nomme aussi ses images (assets/heros) et la photo choisie par le joueur.
+export const PERSOS = {
+  barbare: { nom: "Barbare", classe: "barbare", boites: ["base", "lueurs"] },
+  nain: { nom: "Nain", classe: "nain", boites: ["base", "lueurs"] },
+  elfe: { nom: "Elfe", classe: "elfe", boites: ["base", "lueurs"], f: true },
+  enchanteur: { nom: "Enchanteur", classe: "enchanteur", boites: ["base", "lueurs"] },
+  "barbare-glaces": { nom: "Barbare", classe: "barbare", boites: ["glaces"], f: true },
+  "elfe-miroir": { nom: "Elfe", classe: "elfe", boites: ["miroir"] },
+  "enchanteur-morcar": { nom: "Enchanteresse", classe: "enchanteur", boites: ["morcar"], f: true },
+  chevalier: { nom: "Chevalier", classe: "chevalier", boites: ["lune"] },
+  druide: { nom: "Druide", classe: "druide", boites: ["ogres"] },
+  berserker: { nom: "Berserker", classe: "berserker", boites: ["delthrak"] },
+  explorateur: { nom: "Explorateur", classe: "explorateur", boites: ["delthrak"] },
 };
 
 export const EMPLACEMENTS = {
@@ -38,6 +100,7 @@ export const EMPLACEMENTS = {
 
 // atq : dés lancés avec l'arme. bonusAtq : dés ajoutés au corps à corps.
 // des : nombre maximum de dés de déplacement. cases : cases ajoutées au jet.
+const SANS_METAL = ["enchanteur", "druide", "explorateur"];
 export const OBJETS = {
   dague: { nom: "Dague", prix: 25, type: "arme", emplacement: "main", atq: 1, traits: ["Peut être lancée"] },
   baton: { nom: "Bâton", prix: 100, type: "arme", emplacement: "main", atq: 1, deuxMains: true, traits: ["Diagonale", "Deux mains"] },
@@ -45,13 +108,13 @@ export const OBJETS = {
   hachette: { nom: "Hachette", prix: 150, type: "arme", emplacement: "main", atq: 2, traits: ["Peut être lancée"], sauf: ["enchanteur"] },
   "epee-large": { nom: "Épée large", prix: 250, type: "arme", emplacement: "main", atq: 3, sauf: ["enchanteur"] },
   "epee-longue": { nom: "Épée longue", prix: 350, type: "arme", emplacement: "main", atq: 3, traits: ["Diagonale"], sauf: ["enchanteur"] },
-  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur"] },
+  arbalete: { nom: "Arbalète", prix: 350, type: "arme", emplacement: "main", atq: 3, distance: true, traits: ["À distance"], sauf: ["enchanteur", "berserker"] },
   "hache-de-combat": { nom: "Hache de combat", prix: 450, type: "arme", emplacement: "main", atq: 4, deuxMains: true, traits: ["Deux mains"], sauf: ["enchanteur"] },
-  casque: { nom: "Casque", prix: 125, type: "protection", emplacement: "tete", def: 1, sauf: ["enchanteur"] },
+  casque: { nom: "Casque", prix: 125, type: "protection", emplacement: "tete", def: 1, sauf: SANS_METAL },
   bouclier: { nom: "Bouclier", prix: 150, type: "protection", emplacement: "bras", def: 1, sauf: ["enchanteur"] },
-  "cotte-de-mailles": { nom: "Cotte de mailles", prix: 500, type: "protection", emplacement: "corps", def: 1, sauf: ["enchanteur"] },
-  "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, sauf: ["enchanteur"] },
-  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Permet de désamorcer les pièges. Le Nain s’en passe." },
+  "cotte-de-mailles": { nom: "Cotte de mailles", prix: 500, type: "protection", emplacement: "corps", def: 1, sauf: SANS_METAL },
+  "armure-de-plates": { nom: "Armure de plates", prix: 850, type: "protection", emplacement: "corps", def: 2, des: 1, sauf: SANS_METAL },
+  trousse: { nom: "Trousse à outils", prix: 250, type: "outil", texte: "Permet de désamorcer les pièges. Le Nain et l’Explorateur s’en passent." },
 
   // Boutique de l'alchimiste, livret des Jungles de Delthrak.
   "sang-de-serpent": { nom: "Potion de sang de serpent", prix: 50, type: "potion", boutique: "alchimiste", effet: "venin", texte: "Soigne la paralysie due au venin." },
@@ -70,9 +133,11 @@ export const OBJETS = {
   "coeur-d-emeraude": { nom: "Cœur d’émeraude de Delthrak", type: "tresor", valeur: 75 },
 };
 
+// Les quatre écoles que l'Elfe et l'Enchanteur se partagent, puis celle du Druide.
 export const ECOLES = { terre: "Terre", eau: "Eau", air: "Air", feu: "Feu" };
+export const MAGIES = { ...ECOLES, nature: "Nature" };
 
-// soin : PV rendus au maximum.
+// soin : PV rendus au maximum. Ajouter à la fin : les sauvegardes V2 comptent sur l'ordre.
 export const SORTS = {
   "guerison-corporelle": { nom: "Guérison corporelle", ecole: "terre", soin: 4, texte: "Rend jusqu’à 4 PV à un héros, toi compris." },
   "peau-de-pierre": { nom: "Peau de pierre", ecole: "terre", texte: "Renforce la défense d’un héros jusqu’à sa prochaine blessure." },
@@ -86,6 +151,9 @@ export const SORTS = {
   courage: { nom: "Courage", ecole: "feu", texte: "Renforce les attaques d’un héros tant qu’il voit un monstre." },
   "boule-de-feu": { nom: "Boule de feu", ecole: "feu", texte: "Inflige 2 PV. Le monstre lance 2 dés rouges et annule 1 PV par 5 ou 6." },
   "feu-du-courroux": { nom: "Feu du courroux", ecole: "feu", texte: "Blesse un monstre où qu’il soit, sauf s’il résiste." },
+  "force-vitale": { nom: "Force vitale", ecole: "nature", soin: 4, texte: "Rend jusqu’à 4 PV à un héros, toi compris." },
+  lutin: { nom: "Lutin", ecole: "nature", soin: 2, texte: "Au choix : rend jusqu’à 2 PV à un héros, ou révèle les pièges et les portes secrètes que tu vois." },
+  metamorphose: { nom: "Métamorphose", ecole: "nature", texte: "Un dé de plus en attaque et en défense, jusqu’à ta prochaine blessure. L’effet revient quand tu retrouves tous tes PV." },
 };
 
 export const MODES = {

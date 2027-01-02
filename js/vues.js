@@ -1,5 +1,5 @@
 // Écrans. Chaque fonction reçoit l'état et renvoie du HTML, sans rien modifier.
-import { CLASSES, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES, EMPLACEMENTS } from "./donnees.js";
+import { CLASSES, PERSOS, OBJETS, SORTS, ECOLES, MAGIES, MODES, QUETES, BOITES, EMPLACEMENTS } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as c from "./collection.js";
@@ -11,15 +11,15 @@ import * as theme from "./theme-local.mjs";
 const ROMAINS = "I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI".split(" ");
 const des = (n) => `${n} dé${n > 1 ? "s" : ""}`;
 export const signe = (n) => (n > 0 ? "+" + n : String(n));
-export const mort = (h) => (h.classe === "elfe" ? "morte" : "mort");
+export const mort = (h) => (PERSOS[h.perso].f ? "morte" : "mort");
 
 // Ordre des images : photo du joueur, thème importé, portrait de l'application.
 // vue : table (carte), fiche (bannière) ou medaillon.
 export function portrait(h, photo, vue) {
-  const perso = photo(h.classe);
-  const decor = theme.imageTheme(`${h.classe}-${vue}`);
+  const perso = photo(h.perso);
+  const decor = h.perso === h.classe && theme.imageTheme(`${h.classe}-${vue}`); // le thème ne connaît que les héros de base
   const origine = perso ? "photo" : decor ? "decor" : "figure";
-  return html`<img class="hq-visuel ${vue} ${origine}" src="${perso || decor || `assets/heros/${h.classe}-${vue}.webp`}" alt="" decoding="sync" />`;
+  return html`<img class="hq-visuel ${vue} ${origine}" src="${perso || decor || `assets/heros/${h.perso}-${vue}.webp`}" alt="" decoding="sync" />`;
 }
 
 const vignette = (src) => (src ? html`<img class="vignette" src="${src}" alt="" />` : "");
@@ -33,6 +33,8 @@ const ruban = (h, balise = "span") => {
 const de = (face, alt = "") => html`<img class="de" src="assets/des/${face}.webp" alt="${alt}" />`;
 // « 2 » suivi du dé, lu « 2 dés d’attaque » par VoiceOver.
 const jet = (n, face, sens) => html`<span class="jet">${n} ${de(face, `dé${/[2-9]/.test(n) ? "s" : ""} ${sens}`)}</span>`;
+// « 50 » suivi de la pièce, lu « 50 PO ».
+export const somme = (n) => html`<span class="jet">${n} <img class="piece" src="assets/piece.webp" alt="PO" /></span>`;
 export const reste = (n, max) => html`<b class="reste${n < max ? " perdu" : ""}">${n}</b>`;
 const segments = (n, plein) =>
   html`<span class="hq-segments" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`<i class="${i < plein ? "plein" : ""}"></i>`)}</span>`;
@@ -141,13 +143,13 @@ export const bande = (etat, actif, photo, sous = enVie, dit = (h) => `${h.pv} PV
     bouton(html`${portrait(h, photo, "medaillon")}<span>${sous(h)}</span>`, "heros", { id: h.id }, { appuye: h.id === actif.id, nom: `${m.nomDe(h)}, ${dit(h)}` }))}</div>`;
 
 export function heros(etat, { h, onglet, voie, photo }) {
-  const choix = [["fiche", "Fiche"], ["sac", "Sac"], ...(m.ecolesDe(etat, h).length ? [["sorts", "Sorts"]] : []), ["talents", "Talents"]];
+  const choix = [["fiche", "Fiche"], ["sac", "Sac"], ...(m.ecolesDe(etat, h).length ? [["sorts", "Sorts"]] : []), ["talents", TALENTS[h.classe] ? "Talents" : "Capacités"]];
   const o = choix.some(([v]) => v === onglet) ? onglet : "fiche";
   const ecu = blason(h.classe);
   return html`${bande(etat, h, photo)}
     <article class="hq-fiche c-${h.classe}">
       <div class="banniere">${portrait(h, photo, "fiche")}<div class="enseigne">${ruban(h, "h1")}${bouton(icone("plume"), "modifier", { id: h.id }, { classe: "discret", nom: `Modifier la fiche de ${m.nomDe(h)}` })}</div>
-        <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? CLASSES[h.classe].nom + ", niveau " : "Niveau "}${m.niveau(h)}</p>
+        <p class="niveau">${ecu ? html`<img src="${ecu}" alt="" />` : ""}${h.nom ? PERSOS[h.perso].nom + ", niveau " : "Niveau "}${m.niveau(h)}</p>
         <div class="avoir">${bouton(html`${PIECE}${h.or} PO`, "or", { id: h.id }, { classe: "lien", off: h.etat === "mort", nom: `Bourse, ${h.or} PO` })}${bouton(html`${icone("etoile")}${h.xp} XP`, "onglet", { v: "talents" }, { classe: "lien xp", nom: `${h.xp} XP, voir les talents` })}</div></div>
       ${onglets(choix, o, "onglet")}
       <div class="volet">${{ fiche, sac, sorts, talents }[o](etat, h, voie)}</div>
@@ -183,7 +185,7 @@ function fiche(etat, h) {
   return html`${jauge(h, "pv", "Corps", m.pvMax(h))}${jauge(h, "esprit", "Esprit", m.statsDe(h).esprit)}${alerte(etat, h)}${tableDes(h)}${actif ? puceEtats(h) : ""}
     <ul class="conduites">${conduite("Arme", arme?.nom || "Mains nues", "sac", traits(arme))}${conduite("Armure", armure.join(", ") || "Aucune", "sac")}${
       sorts ? conduite("Sorts disponibles", sorts - h.lances.length, "sorts") : ""
-    }${conduite("Talents préparés", prets.length, "talents")}</ul>${
+    }${TALENTS[h.classe] ? conduite("Talents préparés", prets.length, "talents") : conduite("Capacités", CLASSES[h.classe].capacites.length, "talents")}</ul>${
       prets.length || h.relique
         ? html`<ul class="liste">${prets.map((k) => {
             const t = m.talent(h, k);
@@ -207,7 +209,7 @@ export function detailObjet(x) {
     x.cases && `${signe(x.cases)} cases`,
     x.des && html`${jet(x.des, "rouge", "de déplacement")} au plus`,
     ...(x.traits || (x.distance ? ["À distance"] : [])),
-    x.valeur && `Vaut ${x.valeur} PO`,
+    x.valeur && html`Vaut ${somme(x.valeur)}`,
   ].filter(Boolean);
   return bonus.length ? enPhrase(bonus) : "";
 }
@@ -233,17 +235,25 @@ function sac(etat, h) {
   }${bouton(html`${icone("plus")}Ajouter une trouvaille`, "trouvaille", { id: h.id }, { classe: "large" })}`;
 }
 
+// L'Elfe prend une école, l'Enchanteur garde les trois autres : le choix se fait chez l'un comme chez l'autre.
+function choixEcole(etat, h) {
+  const elfe = h.classe === "elfe";
+  if (etat.quete || etat.enchaine || !(elfe || h.classe === "enchanteur")) return "";
+  const miennes = m.ecolesDe(etat, h);
+  return html`<div class="onglets" role="group" aria-label="Écoles de magie">${Object.entries(ECOLES).map(([e, nom]) => bouton(nom, "ecole", { e }, { appuye: miennes.includes(e), off: !elfe && !miennes.includes(e) }))}</div><p class="aide">${elfe ? "Touche ton école de magie. L’Enchanteur prend les trois autres." : "Tes trois écoles sont en rouge. Touche celle que tu laisses à l’Elfe."}</p>`;
+}
+
 function sorts(etat, h) {
   const actif = m.enQuete(etat, h) && h.etat !== "mort";
-  return html`${m.ecolesDe(etat, h).map((e) => html`<h2 class="ecole-${e}">${ECOLES[e]}</h2><ul class="liste">${Object.keys(SORTS).filter((s) => SORTS[s].ecole === e).map((s) => {
+  return html`${choixEcole(etat, h)}${m.ecolesDe(etat, h).map((e) => html`<h2 class="ecole-${e}">${MAGIES[e]}</h2><ul class="liste">${Object.keys(SORTS).filter((s) => SORTS[s].ecole === e).map((s) => {
     const fait = h.lances.includes(s);
     return rangee(SORTS[s].nom, SORTS[s].texte, bouton(fait ? html`${icone("ok")}Lancé` : "Lancer", "sort", { id: h.id, s }, { off: !actif, appuye: fait }), fait ? "fait" : "", imageDe(s));
-  })}</ul>`)}<p class="aide">${etat.quete ? "Chaque sort se lance une fois par quête. La carte fait foi pour le détail." : "L’école de l’Elfe se choisit en ville, avant le départ."}</p>`;
+  })}</ul>`)}<p class="aide">Chaque sort se lance une fois par quête. La carte fait foi pour le détail.</p>`;
 }
 
 function talents(etat, h, voie) {
   const T = TALENTS[h.classe];
-  if (!T) return html`<p class="vide">Les talents du ${CLASSES[h.classe].nom} restent à écrire. Ses XP sont comptés en attendant.</p>`;
+  if (!T) return html`<h2>Capacités de sa carte</h2><ul class="liste">${CLASSES[h.classe].capacites.map(([nom, texte]) => rangee(nom, texte, ""))}</ul><p class="aide">Ses talents maison restent à écrire. Ses XP sont comptés en attendant.</p>`;
   const prix = m.cout(h);
   const v = T.voies[voie];
   return html`<p class="bourse">${icone("etoile")}<b>${h.xp}</b> XP à dépenser</p>
@@ -306,16 +316,27 @@ function ville(etat, { h, boutique, photo }) {
   if (etat.enchaine)
     return html`<h1 class="hq-titre">En chemin</h1><p>La quête ${QUETES[etat.enchaine].n} suit directement : pas de repos, pas de boutique, pas d’entraînement. Les PV, les sorts et les talents restent dans l’état où ils sont.</p>${bouton("Continuer", "depart", {}, { classe: "hq-action" })}${bouton("Faire halte quand même", "halte", {}, { classe: "large" })}`;
   const articles = Object.entries(OBJETS).filter(([, x]) => x.prix && (x.boutique || "armurerie") === boutique);
-  return html`<h1 class="hq-titre">La halte</h1>${bouton("Partir en quête", "depart", {}, { classe: "hq-action" })}
+  return html`<h1 class="hq-titre">La halte</h1>
     <h2>Le groupe</h2><div class="ligne"><p>${m.groupe(etat).map(m.nomDe).join(", ")}</p>${bouton("Changer", "composer")}</div>
-    ${m.groupe(etat).some((x) => x.classe === "elfe") ? html`<label class="ligne"><span>École de l’Elfe</span><select id="ecole" data-change="ecole">${Object.entries(ECOLES).map(([e, n]) => html`<option value="${e}"${e === etat.ecoleElfe ? html` selected` : ""}>${n}</option>`)}</select></label>` : ""}
     <h2>Les boutiques</h2>${bande(etat, h, photo, (x) => html`${PIECE}${x.or}`, (x) => `${x.or} PO`)}
     <article class="hq-fiche c-${h.classe}">${onglets([["armurerie", "Armurerie"], ["alchimiste", "Alchimiste"]], boutique, "boutique")}
     <ul class="liste volet">${articles.map(([ref, x]) => {
       const interdit = !m.autorise(h, x);
-      return rangee(x.nom, interdit ? `Interdit : ${CLASSES[h.classe].nom}` : description(x), bouton(`${x.prix} PO`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
+      return rangee(x.nom, interdit ? `Interdit : ${PERSOS[h.perso].nom}` : description(x), bouton(html`${x.prix} ${PIECE}`, "acheter", { id: h.id, ref }, { off: interdit || h.etat === "mort" || h.or < x.prix, nom: `Acheter ${x.nom} pour ${x.prix} PO` }), interdit ? "fait" : "", imageDe(ref));
     })}</ul></article>`;
 }
+
+// Tous les personnages des boîtes possédées, avec ce qu'ils portent. Cochés : ceux du groupe.
+export const effectif = (etat, boites, photo) =>
+  m.effectif(etat, boites.map((x) => x.id)).map(({ perso, h, neuf, present }) => {
+    const p = PERSOS[perso];
+    const j = m.combat(h);
+    const pv = m.pvMax(h);
+    const { esprit } = m.statsDe(h);
+    const boite = c.nomDe({ id: p.boites.find((b) => c.trouver(boites, b)) ?? p.boites[0] });
+    const etatCivil = [h.nom && p.nom, h.etat === "mort" ? mort(h) : !neuf && `niveau ${m.niveau(h)}`, boite].filter(Boolean).join(", ");
+    return html`<label class="perso c-${h.classe}"><input type="checkbox" name="persos" value="${perso}" data-classe="${h.classe}" data-change="effectif"${present ? html` checked` : ""} />${portrait(h, photo, "table")}<span class="qui"><b>${m.nomDe(h)}</b><small>${etatCivil[0].toUpperCase() + etatCivil.slice(1)}</small><span class="valeurs" role="img" aria-label="${pv} PV, ${esprit} Esprit, attaque ${des(j.atq)}, défense ${des(j.def)}, déplacement ${des(j.dep)}"><i>${icone("coeur")}${pv}</i><i>${icone("esprit")}${esprit}</i><i>${de("crane")}${j.atq}</i><i>${de("lion")}${j.def}</i><i>${de("rouge")}${j.dep}</i></span><small>${h.sac.filter((o) => o.equipe).map((o) => m.infos(o).nom).join(", ") || "Mains nues"}</small></span>${icone("ok")}</label>`;
+  });
 
 /* ---------- Carnet ---------- */
 
@@ -353,7 +374,7 @@ function campagnes(etat, boites) {
       etat.journal.length
         ? html`<ul class="journal">${etat.journal.map((l, i) => html`<li>${bouton(html`${icone(l.victoire ? "ok" : "croix")}<b>${l.titre}</b><small>${l.victoire ? "Victoire" : "Échec"}</small>${icone("suite")}`, "compteRendu", { i }, { classe: l.victoire ? "gagne" : "" })}</li>`)}</ul>`
         : html`<p class="vide">Les bilans de quête s’écriront ici.</p>`
-    }${tombes.length ? html`<h2>Tombés au combat</h2><ul class="liste">${tombes.map((h) => rangee(m.nomDe(h), `${CLASSES[h.classe].nom}, niveau ${m.niveau(h)}, ${h.victoires} victoire${h.victoires > 1 ? "s" : ""}`, ""))}</ul>` : ""}
+    }${tombes.length ? html`<h2>Tombés au combat</h2><ul class="liste">${tombes.map((h) => rangee(m.nomDe(h), `${PERSOS[h.perso].nom}, niveau ${m.niveau(h)}, ${h.victoires} victoire${h.victoires > 1 ? "s" : ""}`, ""))}</ul>` : ""}
     ${bouton(html`${icone("reglages")}<b>Réglages de campagne</b>${icone("suite")}`, "reglages", {}, { classe: "reglages" })}
     <h2>Version</h2><p class="aide">HeroSheet ${VERSION}, du ${PUBLIEE}. Les mises à jour s’installent seules quand il y a du réseau.</p>${bouton("Chercher une mise à jour", "majApp", {}, { classe: "large" })}
     <p class="aide centre" id="reseau"></p><p class="aide centre">Compagnon indépendant, sans lien avec l’éditeur du jeu. Illustrations : HeroQuest, © Hasbro.</p>`;

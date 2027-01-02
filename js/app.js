@@ -1,5 +1,5 @@
 // État courant, actions des boutons, sauvegarde sur l'appareil.
-import { CLASSES, OBJETS, SORTS, MODES, QUETES, BOITES } from "./donnees.js";
+import { CLASSES, PERSOS, OBJETS, SORTS, ECOLES, MODES, QUETES, BOITES } from "./donnees.js";
 import { TALENTS } from "./talents.js";
 import * as m from "./etat.js";
 import * as c from "./collection.js";
@@ -12,7 +12,7 @@ import { $, html, PIECE, icone, bouton, onglets, annoncer, ouvrir, fermer } from
 const CLE = "herosheet-v3";
 const CLE_UI = "herosheet-ui";
 const CLE_COLLECTION = "herosheet-collection";
-const clePhoto = (classe) => "herosheet-portrait-" + classe;
+const clePhoto = (perso) => "herosheet-portrait-" + perso;
 
 /* ---------- Stockage ---------- */
 
@@ -76,11 +76,11 @@ function ouvrirCollection() {
 let collection = ouvrirCollection();
 const B = (b) => c.trouver(collection, b);
 
-const photos = Object.fromEntries(Object.keys(CLASSES).map((c) => [c, lire(clePhoto(c))]));
-const photo = (classe) => photos[classe];
-function poserPhoto(classe, url) {
-  if (!ecrire(clePhoto(classe), url)) return false;
-  photos[classe] = url;
+const photos = Object.fromEntries(Object.keys(PERSOS).map((p) => [p, lire(clePhoto(p))]));
+const photo = (perso) => photos[perso];
+function poserPhoto(perso, url) {
+  if (!ecrire(clePhoto(perso), url)) return false;
+  photos[perso] = url;
   return true;
 }
 const photoValide = (u) => typeof u === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
@@ -243,12 +243,12 @@ const actions = {
     ouvrirPour(
       h,
       "Mort au combat",
-      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage de la même classe", "remplacer", { id }, { classe: "hq-metal" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
+      html`${h.sac.length || h.or ? html`<p>Ses affaires${h.or ? ` et ses ${h.or} PO` : ""} sont encore sur sa fiche. Transmets-les avant de le remplacer.</p>${bouton("Transmettre ses affaires", "mort", { id }, { classe: "large" })}` : ""}${bouton("Nouveau personnage au niveau 1", "remplacer", { id }, { classe: "hq-metal" })}${bouton("Le gracier (règle maison)", "gracier", { id }, { classe: "large" })}`,
     );
   },
   remplacer({ id }) {
     const h = H(id);
-    confirmer("Nouveau personnage", `${m.nomDe(h)} quitte le groupe pour de bon${h.sac.length || h.or ? ", avec les affaires restées sur sa fiche" : ""}. Un nouveau héros de la même classe prend sa place au niveau 1.`, "Remplacer", "remplacerOui", { id });
+    confirmer("Nouveau personnage", `${m.nomDe(h)} quitte le groupe pour de bon${h.sac.length || h.or ? ", avec les affaires restées sur sa fiche" : ""}. Le même personnage repart au niveau 1. Pour en prendre un autre, passe plutôt par Ville, puis Changer.`, "Remplacer", "remplacerOui", { id });
   },
   remplacerOui({ id }) {
     const h = H(id);
@@ -293,6 +293,10 @@ const actions = {
   mission({ id }) {
     const h = H(id);
     modifier(h.mission ? "Objectif retiré" : "Objectif rempli", () => (h.mission = !h.mission));
+  },
+  ecole({ e }) {
+    // L'Elfe prend l'école touchée, l'Enchanteur lui laisse celle qu'il touche : même résultat.
+    modifier(`École de l’Elfe : ${ECOLES[e]}`, () => (etat.ecoleElfe = e));
   },
   sort({ id, s }) {
     const h = H(id);
@@ -353,7 +357,7 @@ const actions = {
     ouvrir(
       x.nom,
       html`<p>${vues.description(x) || "Objet libre."}</p>${autres.length ? html`<h3>Donner à</h3>${etat.quete ? html`<p class="aide">En quête : héros adjacents, sans monstre à côté.</p>` : ""}${choixHeros(autres, "donner", { id, o }, (y) => (m.equipable(x) && !m.autorise(y, x) ? "ne pourra pas l’utiliser" : ""))}` : ""}<h3>S’en séparer</h3>${
-        x.valeur ? bouton(`Vendre pour ${x.valeur} PO`, "vendre", { id, o }, { classe: "large" }) : ""
+        x.valeur ? bouton(html`Vendre pour ${vues.somme(x.valeur)}`, "vendre", { id, o }, { classe: "large" }) : ""
       }${bouton("Jeter ou perdre", "jeter", { id, o }, { classe: "large danger" })}`,
     );
   },
@@ -364,7 +368,7 @@ const actions = {
   },
   vendre({ id, o }) {
     const x = m.infos(H(id).sac.find((y) => y.id === o));
-    confirmer(x.nom, `Vendre cet objet pour ${x.valeur} PO ?`, "Vendre", "vendreOui", { id, o });
+    confirmer(x.nom, html`Vendre cet objet pour ${vues.somme(x.valeur)} ?`, "Vendre", "vendreOui", { id, o });
   },
   vendreOui({ id, o }) {
     modifier("Objet vendu", () => m.vendre(H(id), o));
@@ -486,27 +490,25 @@ const actions = {
 
   /* Groupe et fiche */
   composer() {
-    const places = Object.keys(CLASSES).map((c) => [c, m.groupe(etat).find((h) => h.classe === c) || etat.heros.findLast((h) => h.classe === c && h.etat !== "mort")]);
     ouvrir(
       "Le groupe",
-      html`<form data-submit="composer"><p>Jusqu’à quatre héros, une seule fois chaque classe.</p>${places.map(([c, h]) => html`<label class="case"><input id="g-${c}" type="checkbox" name="classes" value="${c}"${h && etat.groupe.includes(h.id) ? html` checked` : ""} />${h ? m.nomDe(h) : CLASSES[c].nom}<small>${h ? `${CLASSES[c].nom}, niveau ${m.niveau(h)}` : "nouveau, valeurs à recopier de sa carte"}</small></label>`)}<p class="erreur" id="erreur"></p><button class="hq-metal">Valider le groupe</button></form>`,
+      html`<form data-submit="composer"><p>Un héros par classe, quatre au plus. Chacun garde son niveau, son or et son sac.</p><div class="effectif">${vues.effectif(etat, collection, photo)}</div><div class="pied"><p class="erreur" id="erreur" role="alert"></p><button class="hq-metal"><span>Valider (<span id="compte">${etat.groupe.length}</span> sur ${m.MAX_GROUPE})</span></button></div></form>`,
     );
   },
   modifier({ id }) {
     const h = H(id);
-    const s = h.stats;
     ouvrirPour(
       h,
       "Modifier la fiche",
-      html`<form data-submit="fiche" data-id="${id}"><label>Nom<input id="f-nom" name="nom" maxlength="24" value="${h.nom}" placeholder="${CLASSES[h.classe].nom}" autocomplete="off" /></label><div class="deux">${champ("or", h.or, { libelle: "Or", max: 999999, id: "f-or" })}${champ("xp", h.xp, { libelle: "XP à dépenser", max: 9999, id: "f-xp" })}</div>${s ? champsStats(s) : ""}<label>Notes<textarea id="f-notes" name="notes" rows="3" maxlength="3000">${h.notes}</textarea></label><button class="hq-metal">Enregistrer</button></form><h3>Portrait</h3><div class="deux">${bouton("Choisir une photo", "photo", { classe: h.classe })}${bouton("Portrait d’origine", "photoOrigine", { classe: h.classe }, { off: !photo(h.classe) })}</div>`,
+      html`<form data-submit="fiche" data-id="${id}"><label>Nom<input id="f-nom" name="nom" maxlength="24" value="${h.nom}" placeholder="${PERSOS[h.perso].nom}" autocomplete="off" /></label><div class="deux">${champ("or", h.or, { libelle: "Or", max: 999999, id: "f-or" })}${champ("xp", h.xp, { libelle: "XP à dépenser", max: 9999, id: "f-xp" })}</div>${CLASSES[h.classe].aVerifier ? html`<h3>Valeurs de sa carte</h3><p class="aide">Sans arme ni armure. Corrige-les si ta carte dit autre chose.</p>${champsStats(m.statsDe(h))}` : ""}<label>Notes<textarea id="f-notes" name="notes" rows="3" maxlength="3000">${h.notes}</textarea></label><button class="hq-metal">Enregistrer</button></form><h3>Portrait</h3><div class="deux">${bouton("Choisir une photo", "photo", { perso: h.perso })}${bouton("Portrait d’origine", "photoOrigine", { perso: h.perso }, { off: !photo(h.perso) })}</div>`,
     );
   },
-  photo({ classe }) {
-    $("photo").dataset.classe = classe;
+  photo({ perso }) {
+    $("photo").dataset.perso = perso;
     $("photo").click();
   },
-  photoOrigine({ classe }) {
-    poserPhoto(classe, null);
+  photoOrigine({ perso }) {
+    poserPhoto(perso, null);
     fermer();
     afficher();
   },
@@ -638,12 +640,12 @@ const actions = {
       etat = suivant;
       if (boites) collection = boites;
     });
-    for (const c of Object.keys(CLASSES)) if (photoValide(portraits?.[c])) poserPhoto(c, portraits[c]);
+    for (const p of Object.keys(PERSOS)) if (photoValide(portraits?.[p])) poserPhoto(p, portraits[p]);
     aller({ vue: "table", h: etat.groupe[0] });
   },
 };
 
-const champsStats = (s = { pv: "", esprit: "", atq: "", def: 2, dep: 2 }) =>
+const champsStats = (s) =>
   html`<div class="deux">${champ("s-pv", s.pv, { libelle: "Points de Corps", min: 1, max: 20 })}${champ("s-esprit", s.esprit, { libelle: "Points d’Esprit", max: 20 })}${champ("s-atq", s.atq, { libelle: "Dés d’attaque", min: 1, max: 9 })}${champ("s-def", s.def, { libelle: "Dés de défense", max: 9 })}${champ("s-dep", s.dep, { libelle: "Dés de déplacement", min: 1, max: 4 })}</div>`;
 const lireStats = (f) => Object.fromEntries(["pv", "esprit", "atq", "def", "dep"].map((c) => [c, +f.get("s-" + c)]));
 
@@ -724,55 +726,21 @@ const formulaires = {
       h.or = +f.get("or");
       h.xp = +f.get("xp");
       h.notes = f.get("notes");
-      if (h.stats) {
-        h.stats = lireStats(f);
+      if (f.has("s-pv")) {
+        const lues = lireStats(f);
+        const { stats } = CLASSES[h.classe];
+        h.stats = Object.keys(stats).some((cle) => lues[cle] !== stats[cle]) ? lues : null;
         m.changerPv(h, 0);
         m.changerEsprit(h, 0);
       }
     });
   },
   composer(f) {
-    const classes = f.getAll("classes");
-    if (!classes.length || classes.length > m.MAX_GROUPE) return erreur(`Choisis entre 1 et ${m.MAX_GROUPE} héros.`);
-    if (creerManquant(classes)) return;
-    modifier("Groupe modifié", () => composerGroupe(classes));
-  },
-  creer(f, { classe }) {
-    const classes = aCreer;
-    const fini = !sansFiche(classes.filter((c) => c !== classe));
-    modifier(`${CLASSES[classe].nom} créé`, () => {
-      m.creerHeros(etat, classe, lireStats(f));
-      if (fini) composerGroupe(classes);
-    });
-    creerManquant(classes);
+    const persos = f.getAll("persos");
+    if (!persos.length) return erreur("Choisis au moins un héros.");
+    modifier("Groupe modifié", () => m.recruter(etat, persos));
   },
 };
-// Classes de Delthrak : leurs valeurs se recopient depuis la carte, l'une après l'autre.
-let aCreer = [];
-const sansFiche = (classes) => classes.find((c) => !CLASSES[c].stats && !etat.heros.some((h) => h.classe === c && h.etat !== "mort"));
-function creerManquant(classes) {
-  const neuf = sansFiche(classes);
-  if (!neuf) return false;
-  aCreer = classes;
-  const nom = CLASSES[neuf].nom;
-  ouvrir(
-    nom,
-    html`<form data-submit="creer" data-classe="${neuf}"><p>Recopie les valeurs de sa carte de personnage. Compte l’arme de départ dans les dés d’attaque.</p>${champsStats()}<button class="hq-metal">Créer ${/^[AEIOU]/.test(nom) ? "l’" : "le "}${nom}</button></form>`,
-  );
-  return true;
-}
-function composerGroupe(classes) {
-  m.composer(
-    etat,
-    classes.map((c) => {
-      const h =
-        m.groupe(etat).find((x) => x.classe === c) ||
-        etat.heros.findLast((x) => x.classe === c && x.etat !== "mort") ||
-        m.creerHeros(etat, c);
-      return h.id;
-    }),
-  );
-}
 
 function majBilan() {
   const f = new FormData($("feuille").querySelector("form"));
@@ -788,7 +756,15 @@ function majBilan() {
 }
 
 const changements = {
-  ecole: (el) => modifier("École de l’Elfe changée", () => (etat.ecoleElfe = el.value)),
+  // Un seul héros par classe : cocher l'un décoche l'autre. Au-delà de quatre, la coche ne prend pas.
+  effectif(el) {
+    const coches = [...$("feuille").querySelectorAll("[name=persos]:checked")];
+    for (const x of coches) if (el.checked && x !== el && x.dataset.classe === el.dataset.classe) x.checked = false;
+    const n = coches.filter((x) => x.checked).length;
+    if (n > m.MAX_GROUPE) el.checked = false;
+    $("compte").textContent = Math.min(n, m.MAX_GROUPE);
+    erreur(n > m.MAX_GROUPE ? "Groupe complet : décoche d’abord un héros." : "");
+  },
   note(el) {
     etat.quete.note = el.value;
     enregistrer();
@@ -891,7 +867,7 @@ $("fichier").addEventListener("change", async (e) => {
 
 $("photo").addEventListener("change", async (e) => {
   const f = e.target.files[0];
-  const { classe } = e.target.dataset;
+  const { perso } = e.target.dataset;
   e.target.value = "";
   if (!f) return;
   const url = URL.createObjectURL(f);
@@ -903,7 +879,7 @@ $("photo").addEventListener("change", async (e) => {
     const toile = document.createElement("canvas");
     toile.width = toile.height = 420;
     toile.getContext("2d").drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, 420, 420);
-    if (!poserPhoto(classe, toile.toDataURL("image/jpeg", 0.85))) throw new Error("stockage");
+    if (!poserPhoto(perso, toile.toDataURL("image/jpeg", 0.85))) throw new Error("stockage");
     fermer();
     afficher();
   } catch {

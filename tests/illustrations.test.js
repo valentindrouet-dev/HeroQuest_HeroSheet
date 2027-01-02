@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { estPack, lirePack } from "../js/illustrations.js";
-import { BOITES, CLASSES } from "../js/donnees.js";
+import { BOITES, PERSOS } from "../js/donnees.js";
 
 const webp = readFileSync(new URL("../assets/heros/nain-medaillon.webp", import.meta.url)).toString("base64");
 const complet = () => {
@@ -21,8 +21,8 @@ test("le pack d'illustrations est reconnu et lu", () => {
   assert.ok(!estPack({ version: 3 }) && !estPack(null));
   assert.equal(lirePack(pack).t46[0], 0x52);
 });
-test("chaque classe a ses trois cadrages, chaque boîte sa couverture, chaque jet son dé", () => {
-  for (const c of Object.keys(CLASSES))
+test("chaque personnage a ses trois cadrages, chaque boîte sa couverture, chaque jet son dé", () => {
+  for (const c of Object.keys(PERSOS))
     for (const v of ["table", "fiche", "medaillon"]) assert.ok(existsSync(new URL(`../assets/heros/${c}-${v}.webp`, import.meta.url)), `${c}-${v}`);
   for (const d of ["crane", "lion", "rouge"]) assert.ok(existsSync(new URL(`../assets/des/${d}.webp`, import.meta.url)), d);
   assert.ok(existsSync(new URL("../assets/piece.webp", import.meta.url)), "pièce");

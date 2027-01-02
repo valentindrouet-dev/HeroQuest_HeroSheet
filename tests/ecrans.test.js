@@ -95,6 +95,42 @@ test("Esprit, sorts et talents s'affichent sans leur maximum, les PV avec", () =
   assert.equal(lu("heros").split("/").length - 1, 5);
 });
 
+test("la Ville ne lance pas de quête et affiche ses prix avec la pièce d'or", () => {
+  const etat = m.nouvelEtat();
+  for (const boutique of ["armurerie", "alchimiste"]) {
+    const t = String(vues.lieu(etat, ui(etat, { boutique })));
+    assert.doesNotMatch(t, /Partir en quête|École de l’Elfe/);
+    assert.match(t, /\d <img class="piece"[^>]*\/><\/button>/);
+    assert.doesNotMatch(t.replace(/<[^>]+>/g, " "), /\d PO/);
+    assert.match(t, /aria-label="Acheter [^"]+ pour \d+ PO"/);
+  }
+});
+
+test("les écoles de magie se choisissent sur les fiches de l'Elfe et de l'Enchanteur, hors quête", () => {
+  const etat = m.nouvelEtat();
+  const sorts = (h) => String(vues.heros(etat, ui(etat, { h, onglet: "sorts" })));
+  const allumees = (t) => [...t.matchAll(/data-action="ecole" data-args="([^"]+)"( disabled)? aria-pressed="true"/g)].length;
+  const [, , elfe, enchanteur] = m.groupe(etat);
+  assert.deepEqual([elfe, enchanteur].map((h) => [compter(sorts(h), 'data-action="ecole"'), allumees(sorts(h))]), [[4, 1], [4, 3]]);
+  m.recruter(etat, ["elfe", "enchanteur", "druide"]);
+  assert.ok(!sorts(m.groupe(etat)[2]).includes('data-action="ecole"'));
+  assert.match(sorts(m.groupe(etat)[2]), /Force vitale/);
+  m.commencer(etat, "base-1", "", etat.groupe);
+  assert.ok(!sorts(elfe).includes('data-action="ecole"'));
+});
+
+test("l'effectif montre portrait, valeurs et équipement de chaque personnage", () => {
+  const etat = m.nouvelEtat();
+  const boites = [{ id: "base" }, { id: "miroir" }, { id: "lune" }];
+  const t = vues.effectif(etat, boites, () => null).map(String);
+  assert.equal(t.length, 6);
+  assert.equal(t.filter((x) => x.includes(" checked")).length, 4);
+  const lu = (x) => x.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  assert.match(lu(t[5]), /^Chevalier La lune[^7]*7 2 2 3 2 Épée courte, Bouclier$/i);
+  assert.match(t[4], /assets\/heros\/elfe-miroir-table\.webp/);
+  assert.match(lu(t[0]), /^Barbare Niveau 1, HeroQuest 8 2 3 2 2 Épée large$/);
+});
+
 test("aucun titre de quête à venir dans le Carnet ni dans le détail d'une campagne", () => {
   const etat = m.nouvelEtat();
   const t = String(vues.carnet(etat)) + vues.parcours(etat, "base") + vues.parcours(etat, "delthrak");
