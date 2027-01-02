@@ -23,6 +23,8 @@ export function portrait(h, photo, vue) {
 }
 
 const vignette = (src) => (src ? html`<img class="vignette${src.startsWith("assets/icones/") ? " dessin" : ""}" src="${src}" alt="" />` : "");
+// Petite image d'un objet dans un bouton, ou la fiole pour une potion créée à la main.
+export const iconeObjet = (o) => (imageDe(o.ref) ? html`<img class="ic dessin" src="${imageDe(o.ref)}" alt="" />` : o.ref ? "" : icone("potion"));
 const ruban = (h, balise = "span") => {
   const nom = m.nomDe(h);
   const classe = `hq-nom${nom.length > 12 ? " long" : ""}`;
@@ -273,7 +275,7 @@ export function troc(h, v, autres, photo) {
   const cote = (de, vers) => html`<section class="c-${de.classe}"><h3>${m.nomDe(de)}</h3>${
     de.sac.length
       ? rangement(de, -1).map(([o, x]) => bouton(
-          html`<b>${x.nom}${coche(o)}</b><small>${m.equipable(x) && !m.autorise(vers, x) ? `Interdit : ${m.nomDe(vers)}` : detailObjet(x)}</small>`,
+          html`${o.ref ? iconeObjet(o) : ""}<span><b>${x.nom}${coche(o)}</b><small>${m.equipable(x) && !m.autorise(vers, x) ? `Interdit : ${m.nomDe(vers)}` : detailObjet(x)}</small></span>`,
           "passer", { id: h.id, avec: v.id, de: de.id, vers: vers.id, o: o.id }, { classe: o.equipe ? "porte" : "" }))
       : html`<p class="vide">Sac vide</p>`
   }</section>`;

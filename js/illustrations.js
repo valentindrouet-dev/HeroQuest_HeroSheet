@@ -1,6 +1,8 @@
 // Illustrations facultatives, importées depuis un fichier du joueur (format HQEE-1).
 // Elles restent dans ce navigateur, à part de la campagne : jamais exportées ni publiées.
 
+import { OBJETS } from "./donnees.js";
+
 const COFFRE = "herosheet-illustrations";
 const FICHE = "illustrations.json";
 
@@ -27,8 +29,7 @@ let pack = null; // { t46: "blob:…" }
 
 export const actives = () => !!pack;
 // Icônes fournies avec l'application, quand le joueur n'a pas importé les siennes.
-const ICONES = ["dague", "baton", "epee-courte", "hachette", "epee-large", "epee-longue", "arbalete", "hache-de-combat"];
-export const imageDe = (cle) => pack?.[IMAGES[cle]] ?? (ICONES.includes(cle) ? `assets/icones/${cle}.webp` : undefined);
+export const imageDe = (cle) => pack?.[IMAGES[cle]] ?? (OBJETS[cle] && OBJETS[cle].type !== "tresor" ? `assets/icones/${cle}.webp` : undefined);
 export const imageTalent = (classe, k) => HEROS[classe] && pack?.[`c${HEROS[classe].n}${HEROS[classe].talents[k]}`];
 export const imageRelique = (classe) => pack?.[HEROS[classe]?.relique];
 export const blason = (classe) => HEROS[classe] && pack?.[`s${HEROS[classe].n}`];

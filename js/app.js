@@ -157,7 +157,7 @@ function soinsAllies(h) {
   const offres = vivants(h)
     .filter((a) => a.etat === "ok" && a.pv > 0)
     .flatMap((a) => [
-      ...m.potionsDeSoin(a).map((o) => bouton(html`${icone("potion")}${m.nomDe(a)} donne : ${m.infos(o).nom}`, "boire", { id: a.id, o: o.id, vers: h.id }, { classe: "large" })),
+      ...m.potionsDeSoin(a).map((o) => bouton(html`${vues.iconeObjet(o)}${m.nomDe(a)} donne : ${m.infos(o).nom}`, "boire", { id: a.id, o: o.id, vers: h.id }, { classe: "large" })),
       ...m.sortsDeSoin(etat, a).map((s) => bouton(html`${icone("livre")}${m.nomDe(a)} lance ${SORTS[s].nom}`, "soigner", { id: a.id, s, vers: h.id }, { classe: "large" })),
     ]);
   return html`<h3>Par un allié</h3>${offres.length ? html`<p class="aide">Potion : allié adjacent, aucun monstre à côté.</p>${offres}` : html`<p class="vide">Aucun allié n’a de soin disponible.</p>`}`;
@@ -204,7 +204,7 @@ const actions = {
     ouvrirPour(
       h,
       h.etat === "ko" ? "Soigner" : "À 0 PV",
-      html`<p>${MODES[etat.mode].texte}</p>${potions.map((o) => bouton(html`${icone("potion")}Boire : ${m.infos(o).nom}`, "boire", { id, o: o.id }, { classe: "large" }))}${sorts.map((s) =>
+      html`<p>${MODES[etat.mode].texte}</p>${potions.map((o) => bouton(html`${vues.iconeObjet(o)}Boire : ${m.infos(o).nom}`, "boire", { id, o: o.id }, { classe: "large" }))}${sorts.map((s) =>
         bouton(html`${icone("livre")}Lancer ${SORTS[s].nom}${standard ? ", s’il n’a pas encore agi" : ""}`, "soigner", { id, s, vers: id }, { classe: "large" }))}${
         !potions.length && !sorts.length ? html`<p class="vide">Aucune potion ni sort de soin sur sa fiche.</p>` : ""
       }${
