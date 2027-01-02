@@ -58,6 +58,7 @@ npm test
 
 - Ne jamais renommer une clé de `donnees.js` ni réordonner les talents : les sauvegardes s’en servent.
 - Ne rien écrire sous l’heure : iOS floute le haut de l’écran jusqu’à une vingtaine de points sous la zone sûre (`--tete` dans `style.css`).
+- Ne pas caler la page installée sur `100dvh` : iOS ouvre l’app trop courte et la laisse ainsi, avec un vide sous les onglets. `100vh` (mode `standalone`) la force à prendre tout l’écran.
 - Garder l’import des sauvegardes de La Guilde (versions 1 et 2).
 - Ne pas afficher d’avance le titre d’une quête ni le nom d’un artefact.
 - Ne pas déposer ici de scans, de photos de cartes, de thème, de pack d’illustrations ni de sauvegardes personnelles.

@@ -118,3 +118,9 @@ test("chaque bouton des écrans a une action dans app.js", () => {
       for (const onglet of ["fiche", "sac", "sorts", "talents"]) t += vues[vue](e, ui(e, { onglet, h: m.groupe(e)[2] }));
   for (const [, action] of t.matchAll(/data-action="(\w+)"/g)) assert.match(app, new RegExp(`\\n  (async )?${action}[(:,]`), action);
 });
+
+test("app installée : la page occupe tout l'écran, sinon iOS laisse un vide sous les onglets", () => {
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(display-mode: standalone\) \{ html, body \{ min-height: 100vh; \} \}/);
+  assert.ok(css.indexOf("display-mode: standalone") > css.indexOf("min-height: 100dvh"), "la règle doit passer après 100dvh");
+});
